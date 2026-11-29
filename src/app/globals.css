@@ -12,6 +12,7 @@
   --accent-hover: #7dd3fc;
   --accent-fg: #030712;
   --accent-emerald: #10b981;
+  --warning: #fcd34d;
   color-scheme: dark;
 }
 
@@ -27,6 +28,7 @@ html.light {
   --accent-hover: #075985;
   --accent-fg: #ffffff;
   --accent-emerald: #047857;
+  --warning: #92400e;
   color-scheme: light;
 }
 
@@ -115,6 +117,14 @@ html.light .demo-theme-scope {
   --color-rose-200: #9f1239;
   --color-rose-300: #be123c;
   --color-rose-400: #e11d48;
+  --color-purple-300: #7e22ce;
+  --color-purple-400: #9333ea;
+  --color-violet-300: #6d28d9;
+  --color-violet-400: #7c3aed;
+  --color-blue-300: #1d4ed8;
+  --color-blue-400: #2563eb;
+  --color-orange-300: #c2410c;
+  --color-orange-400: #ea580c;
 }
 
 html.light .demo-theme-scope .text-slate-950 {

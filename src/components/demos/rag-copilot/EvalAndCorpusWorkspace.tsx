@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   Database,
@@ -10,7 +10,7 @@ import {
   XCircle,
 } from "lucide-react";
 
-import { fetchDocuments, fetchLatestEval } from "@/lib/demos/rag/api";
+import { ApiError, fetchDocuments, fetchLatestEval } from "@/lib/demos/rag/api";
 import type {
   DocumentListResponse,
   EvalSummaryResponse,
@@ -21,29 +21,75 @@ export function EvalAndCorpusWorkspace({ uiLang }: { uiLang: LanguageMode }) {
   const [evalData, setEvalData] = useState<EvalSummaryResponse | null>(null);
   const [docsData, setDocsData] = useState<DocumentListResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [evalError, setEvalError] = useState<string | null>(null);
+  const [docsError, setDocsError] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
 
-  async function loadAll() {
+  const mountedRef = useRef(true);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const loadAll = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setLoading(true);
-    setError(null);
-    try {
-      const [evalRes, docsRes] = await Promise.all([
-        fetchLatestEval().catch(() => null),
-        fetchDocuments(),
-      ]);
-      setEvalData(evalRes);
-      setDocsData(docsRes);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load eval & corpus telemetry.");
-    } finally {
-      setLoading(false);
+    setEvalError(null);
+    setDocsError(null);
+
+    const [evalRes, docsRes] = await Promise.allSettled([
+      fetchLatestEval(controller.signal),
+      fetchDocuments(controller.signal),
+    ]);
+
+    if (!mountedRef.current || controller.signal.aborted) {
+      return;
     }
-  }
+
+    if (evalRes.status === "fulfilled") {
+      setEvalData(evalRes.value);
+      setEvalError(null);
+    } else {
+      const reason = evalRes.reason;
+      if (reason instanceof ApiError && reason.status === 404) {
+        setEvalData(null);
+        setEvalError(null);
+      } else {
+        setEvalError(
+          reason instanceof ApiError
+            ? reason.detail
+            : reason instanceof Error
+              ? reason.message
+              : "Failed to load eval scorecard.",
+        );
+      }
+    }
+
+    if (docsRes.status === "fulfilled") {
+      setDocsData(docsRes.value);
+      setDocsError(null);
+    } else {
+      const reason = docsRes.reason;
+      setDocsError(
+        reason instanceof ApiError
+          ? reason.detail
+          : reason instanceof Error
+            ? reason.message
+            : "Failed to load corpus inventory.",
+      );
+    }
+
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
+    mountedRef.current = true;
     void loadAll();
-  }, []);
+    return () => {
+      mountedRef.current = false;
+      abortRef.current?.abort();
+    };
+  }, [loadAll]);
 
   const filteredCases =
     evalData?.cases.filter((c) => categoryFilter === "all" || c.category === categoryFilter) ?? [];
@@ -68,16 +114,19 @@ export function EvalAndCorpusWorkspace({ uiLang }: { uiLang: LanguageMode }) {
           type="button"
           onClick={() => void loadAll()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800 disabled:opacity-50"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
           <span>{uiLang === "th" ? "รีเฟรชข้อมูล" : "Refresh"}</span>
         </button>
       </div>
 
-      {error && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
-          {error}
+      {evalError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200"
+        >
+          {evalError}
         </div>
       )}
 
@@ -87,7 +136,9 @@ export function EvalAndCorpusWorkspace({ uiLang }: { uiLang: LanguageMode }) {
           <div className="text-xs text-slate-400">
             {loading
               ? "Loading Golden Eval Gate run..."
-              : "No Golden Evaluation run recorded yet. Run `python eval/run_eval.py --mode ci_mock` to populate."}
+              : evalError
+                ? "Unable to display Golden Eval scorecard while the eval endpoint is returning an error."
+                : "No Golden Evaluation run recorded yet. Run `python eval/run_eval.py --mode ci_mock` to populate."}
           </div>
         ) : (
           <div className="space-y-5">
@@ -100,7 +151,7 @@ export function EvalAndCorpusWorkspace({ uiLang }: { uiLang: LanguageMode }) {
                       : "border-rose-500/40 bg-rose-500/10 text-rose-300"
                   }`}
                 >
-                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                   {evalData.gate_passed ? "GATE PASSED" : "GATE FAILED"} ({evalData.passed_cases}/
                   {evalData.total_cases})
                 </span>
@@ -146,11 +197,16 @@ export function EvalAndCorpusWorkspace({ uiLang }: { uiLang: LanguageMode }) {
                   Per-Case Breakdown ({filteredCases.length})
                 </h3>
                 <select
+                  aria-label={
+                    uiLang === "th"
+                      ? "กรองผลประเมินตามหมวดหมู่"
+                      : "Filter eval cases by category"
+                  }
                   value={categoryFilter}
                   onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
+                  className="cursor-pointer rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
                 >
-                  <option value="all">All categories (25)</option>
+                  <option value="all">All categories ({evalData.total_cases})</option>
                   <option value="thai_in_scope">thai_in_scope</option>
                   <option value="english_in_scope">english_in_scope</option>
                   <option value="code_mixed_th_en">code_mixed_th_en</option>
@@ -186,9 +242,21 @@ export function EvalAndCorpusWorkspace({ uiLang }: { uiLang: LanguageMode }) {
                         </td>
                         <td className="px-3 py-2 text-center">
                           {c.passed ? (
-                            <CheckCircle2 className="mx-auto h-4 w-4 text-emerald-400" />
+                            <>
+                              <CheckCircle2
+                                className="mx-auto h-4 w-4 text-emerald-400"
+                                aria-hidden="true"
+                              />
+                              <span className="sr-only">Passed</span>
+                            </>
                           ) : (
-                            <XCircle className="mx-auto h-4 w-4 text-rose-400" />
+                            <>
+                              <XCircle
+                                className="mx-auto h-4 w-4 text-rose-400"
+                                aria-hidden="true"
+                              />
+                              <span className="sr-only">Failed</span>
+                            </>
                           )}
                         </td>
                       </tr>
@@ -205,7 +273,7 @@ export function EvalAndCorpusWorkspace({ uiLang }: { uiLang: LanguageMode }) {
       <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 shadow-xl">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Database className="h-4 w-4 text-indigo-400" />
+            <Database className="h-4 w-4 text-indigo-400" aria-hidden="true" />
             <h3 className="text-sm font-semibold text-slate-100">
               {uiLang === "th" ? "คลังเอกสารที่เปิดใช้งาน (Active Corpus)" : "Active Knowledge Corpus"}
             </h3>
@@ -216,6 +284,15 @@ export function EvalAndCorpusWorkspace({ uiLang }: { uiLang: LanguageMode }) {
             </span>
           )}
         </div>
+
+        {docsError && (
+          <div
+            role="alert"
+            className="mb-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200"
+          >
+            {docsError}
+          </div>
+        )}
 
         {!docsData ? (
           <div className="text-xs text-slate-400">
@@ -238,7 +315,7 @@ export function EvalAndCorpusWorkspace({ uiLang }: { uiLang: LanguageMode }) {
                   <tr key={doc.document_id} className="hover:bg-slate-800/40">
                     <td className="px-3 py-2 font-mono text-indigo-300">
                       <span className="inline-flex items-center gap-1.5">
-                        <FileText className="h-3.5 w-3.5 text-slate-500" />
+                        <FileText className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
                         {doc.source_key}
                       </span>
                     </td>

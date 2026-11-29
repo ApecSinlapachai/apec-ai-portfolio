@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 
 export interface DemoTabItem<T extends string = string> {
   id: T;
@@ -16,6 +16,7 @@ interface DemoTabBarProps<T extends string = string> {
   onChange: (tabId: T) => void;
   accent: "indigo" | "cyan";
   ariaLabel?: string;
+  idPrefix?: string;
 }
 
 const ACCENT_CLASSES = {
@@ -42,8 +43,39 @@ export function DemoTabBar<T extends string = string>({
   onChange,
   accent,
   ariaLabel,
+  idPrefix,
 }: DemoTabBarProps<T>) {
   const accentStyle = ACCENT_CLASSES[accent];
+  const fallbackId = useId();
+  const prefix = idPrefix ?? fallbackId;
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (tabs.length === 0) return;
+
+    let nextIndex: number | null = null;
+    switch (event.key) {
+      case "ArrowRight":
+        nextIndex = (index + 1) % tabs.length;
+        break;
+      case "ArrowLeft":
+        nextIndex = (index - 1 + tabs.length) % tabs.length;
+        break;
+      case "Home":
+        nextIndex = 0;
+        break;
+      case "End":
+        nextIndex = tabs.length - 1;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    const nextTab = tabs[nextIndex];
+    onChange(nextTab.id);
+    tabRefs.current[nextIndex]?.focus();
+  }
 
   return (
     <div
@@ -51,17 +83,24 @@ export function DemoTabBar<T extends string = string>({
       aria-label={ariaLabel}
       className="flex gap-1 overflow-x-auto border-b border-[var(--border)]"
     >
-      {tabs.map((tab) => {
+      {tabs.map((tab, index) => {
         const active = tab.id === activeTab;
         const badgeClass = BADGE_TONE_CLASSES[tab.badgeTone ?? accent];
 
         return (
           <button
             key={tab.id}
+            ref={(el) => {
+              tabRefs.current[index] = el;
+            }}
+            id={`${prefix}-tab-${tab.id}`}
             type="button"
             role="tab"
             aria-selected={active}
+            aria-controls={`${prefix}-panel-${tab.id}`}
+            tabIndex={active ? 0 : -1}
             onClick={() => onChange(tab.id)}
+            onKeyDown={(event) => handleKeyDown(event, index)}
             className={`inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${accentStyle.ring} sm:text-sm ${
               active
                 ? accentStyle.active

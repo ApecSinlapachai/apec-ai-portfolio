@@ -31,6 +31,8 @@ export function DlqPanel({ jobs, loading, onRefresh }: DlqPanelProps) {
     } catch (err) {
       if (err instanceof ApiError) {
         setErrorMsg(err.detail);
+      } else if (err instanceof Error) {
+        setErrorMsg(err.message);
       } else {
         setErrorMsg("Failed to replay DLQ job.");
       }
@@ -58,8 +60,9 @@ export function DlqPanel({ jobs, loading, onRefresh }: DlqPanelProps) {
             <button
               key={status}
               type="button"
+              aria-pressed={statusFilter === status}
               onClick={() => setStatusFilter(status)}
-              className={`rounded-lg border px-2.5 py-1 font-mono text-xs transition ${
+              className={`cursor-pointer rounded-lg border px-2.5 py-1 font-mono text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                 statusFilter === status
                   ? "border-cyan-500/60 bg-cyan-500/15 text-cyan-200"
                   : "border-slate-700 bg-slate-950 text-slate-400 hover:text-slate-200"
@@ -72,9 +75,9 @@ export function DlqPanel({ jobs, loading, onRefresh }: DlqPanelProps) {
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
             Refresh
           </button>
         </div>
@@ -138,9 +141,9 @@ export function DlqPanel({ jobs, loading, onRefresh }: DlqPanelProps) {
                       type="button"
                       disabled={busy}
                       onClick={() => handleReplay(job.id)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-50"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      <RotateCcw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
+                      <RotateCcw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} aria-hidden="true" />
                       {busy ? "Replaying..." : "Replay Job"}
                     </button>
                   </div>

@@ -52,6 +52,8 @@ export function WorkflowSandbox({
   const [wasReplayed, setWasReplayed] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const messageRef = useRef<HTMLTextAreaElement | null>(null);
+  const usedKeysRef = useRef<Set<string>>(new Set());
+  const inspectSeqRef = useRef(0);
 
   function applyPreset(preset: ScenarioPreset) {
     setSelectedPresetId(preset.id);
@@ -64,8 +66,10 @@ export function WorkflowSandbox({
   }
 
   async function executeRun(keepSameKey: boolean) {
-    const keyToUse = keepSameKey ? idempotencyKey : generateIdempotencyKey();
-    if (!keepSameKey) {
+    const trimmedInputKey = idempotencyKey.trim();
+    const keyToUse =
+      keepSameKey && trimmedInputKey ? trimmedInputKey : generateIdempotencyKey();
+    if (!keepSameKey || !trimmedInputKey) {
       setIdempotencyKey(keyToUse);
     }
 
@@ -83,6 +87,9 @@ export function WorkflowSandbox({
         },
         keyToUse,
       );
+      usedKeysRef.current.add(keyToUse);
+      inspectSeqRef.current += 1;
+      setLoadingRunId(null);
       setLastOriginalMessage(message);
       setActiveRun(data);
       setWasReplayed(replayed);
@@ -94,6 +101,8 @@ export function WorkflowSandbox({
             ? ` Retry after ${err.retryAfterSeconds}s.`
             : "";
         setErrorMsg(`${err.detail}${retryNote}`);
+      } else if (err instanceof Error) {
+        setErrorMsg(err.message);
       } else {
         setErrorMsg("Unable to reach backend API. Check /health banner above.");
       }
@@ -103,17 +112,26 @@ export function WorkflowSandbox({
   }
 
   async function handleInspectRun(runId: string) {
+    const requestSeq = ++inspectSeqRef.current;
     setLoadingRunId(runId);
     setErrorMsg(null);
     try {
       const detail = await getRunDetail(runId);
+      if (requestSeq !== inspectSeqRef.current) return;
       setActiveRun(detail);
       setLastOriginalMessage(null);
       setWasReplayed(false);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to load run details.");
+      if (requestSeq !== inspectSeqRef.current) return;
+      if (err instanceof ApiError) {
+        setErrorMsg(err.detail);
+      } else {
+        setErrorMsg(err instanceof Error ? err.message : "Failed to load run details.");
+      }
     } finally {
-      setLoadingRunId(null);
+      if (requestSeq === inspectSeqRef.current) {
+        setLoadingRunId(null);
+      }
     }
   }
 
@@ -141,6 +159,7 @@ export function WorkflowSandbox({
               <button
                 key={preset.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => applyPreset(preset)}
                 className={`cursor-pointer rounded-xl border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                   active
@@ -233,7 +252,7 @@ export function WorkflowSandbox({
                   <button
                     type="button"
                     onClick={() => setIdempotencyKey(generateIdempotencyKey())}
-                    className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-2 text-xs text-slate-200 hover:bg-slate-700"
+                    className="cursor-pointer rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-2 text-xs text-slate-200 hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                     title="Generate fresh Idempotency-Key"
                   >
                     New
@@ -259,7 +278,7 @@ export function WorkflowSandbox({
                     type="button"
                     disabled={submitting || !message.trim()}
                     onClick={() => executeRun(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/50 bg-indigo-500/15 px-3 py-2 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-500/25 disabled:opacity-50"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-indigo-500/50 bg-indigo-500/15 px-3 py-2 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <CopyCheck className="h-3.5 w-3.5" />
                     Test Idempotent Replay (Same Key)
@@ -269,8 +288,15 @@ export function WorkflowSandbox({
                 <button
                   type="button"
                   disabled={submitting || !message.trim()}
-                  onClick={() => executeRun(true)}
-                  className="inline-flex items-center gap-2 rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400 disabled:opacity-50"
+                  onClick={() => {
+                    const trimmed = idempotencyKey.trim();
+                    const isConsumed =
+                      !trimmed ||
+                      usedKeysRef.current.has(trimmed) ||
+                      activeRun?.idempotency_key === trimmed;
+                    void executeRun(!isConsumed);
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {submitting ? (
                     <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -311,7 +337,7 @@ export function WorkflowSandbox({
                     key={run.id}
                     type="button"
                     onClick={() => handleInspectRun(run.id)}
-                    className={`w-full rounded-lg border p-2.5 text-left transition ${
+                    className={`w-full cursor-pointer rounded-lg border p-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                       selected
                         ? "border-cyan-500/60 bg-cyan-500/10"
                         : "border-slate-800 bg-slate-950/70 hover:border-slate-700"
@@ -356,7 +382,7 @@ export function WorkflowSandbox({
                   <button
                     type="button"
                     onClick={() => onNavigateTab("approvals")}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                   >
                     <Send className="h-3.5 w-3.5" />
                     Open HITL Approval Queue →
@@ -366,7 +392,7 @@ export function WorkflowSandbox({
                   <button
                     type="button"
                     onClick={() => onNavigateTab("dlq")}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/50 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/25"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-rose-500/50 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
                   >
                     <AlertTriangle className="h-3.5 w-3.5" />
                     Inspect &amp; Replay in DLQ →

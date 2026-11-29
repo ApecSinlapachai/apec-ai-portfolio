@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { BarChart3, Bot, Ticket } from "lucide-react";
 
 import {
@@ -34,7 +34,11 @@ export default function RagCopilotDemoPage() {
   const t = translations[uiLang].ragCopilot;
   const healthT = translations[uiLang].demoHealth;
 
+  const tabsId = useId();
   const [activeTab, setActiveTab] = useState<ActiveTab>("rag");
+  const [visitedTabs, setVisitedTabs] = useState<Set<ActiveTab>>(
+    () => new Set(["rag"]),
+  );
   const [healthStatus, setHealthStatus] = useState<DemoHealthStatus>("checking");
   const [healthInfo, setHealthInfo] = useState<HealthResponse | null>(null);
   const [healthLoading, setHealthLoading] = useState(true);
@@ -42,13 +46,32 @@ export default function RagCopilotDemoPage() {
     useState<HealthErrorState>(null);
 
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pingAbortRef = useRef<AbortController | null>(null);
   const pingRunIdRef = useRef(0);
+  const mountedRef = useRef(true);
 
-  const startHealthCheck = useCallback(() => {
+  const handleTabChange = useCallback((nextTab: ActiveTab) => {
+    setActiveTab(nextTab);
+    setVisitedTabs((prev) => {
+      if (prev.has(nextTab)) return prev;
+      const next = new Set(prev);
+      next.add(nextTab);
+      return next;
+    });
+  }, []);
+
+  const clearRetryTimer = useCallback(() => {
     if (retryTimerRef.current !== null) {
       clearTimeout(retryTimerRef.current);
       retryTimerRef.current = null;
     }
+  }, []);
+
+  const startHealthCheck = useCallback(() => {
+    clearRetryTimer();
+    pingAbortRef.current?.abort();
+    const controller = new AbortController();
+    pingAbortRef.current = controller;
 
     pingRunIdRef.current += 1;
     const runId = pingRunIdRef.current;
@@ -57,10 +80,18 @@ export default function RagCopilotDemoPage() {
     setHealthErrorState(null);
 
     async function attemptPing(attempt: number) {
+      if (!mountedRef.current || runId !== pingRunIdRef.current) return;
+      setHealthLoading(true);
       let latestHealth: HealthResponse | null = null;
       try {
-        latestHealth = await fetchHealth();
-        if (runId !== pingRunIdRef.current) return;
+        latestHealth = await fetchHealth(controller.signal);
+        if (
+          controller.signal.aborted ||
+          !mountedRef.current ||
+          runId !== pingRunIdRef.current
+        ) {
+          return;
+        }
 
         if (latestHealth.database_connected) {
           setHealthInfo(latestHealth);
@@ -70,7 +101,13 @@ export default function RagCopilotDemoPage() {
           return;
         }
       } catch {
-        if (runId !== pingRunIdRef.current) return;
+        if (
+          controller.signal.aborted ||
+          !mountedRef.current ||
+          runId !== pingRunIdRef.current
+        ) {
+          return;
+        }
       }
 
       if (attempt < HEALTH_MAX_ATTEMPTS) {
@@ -98,18 +135,18 @@ export default function RagCopilotDemoPage() {
     }
 
     void attemptPing(1);
-  }, []);
+  }, [clearRetryTimer]);
 
   useEffect(() => {
+    mountedRef.current = true;
     startHealthCheck();
     return () => {
+      mountedRef.current = false;
       pingRunIdRef.current += 1;
-      if (retryTimerRef.current !== null) {
-        clearTimeout(retryTimerRef.current);
-        retryTimerRef.current = null;
-      }
+      pingAbortRef.current?.abort();
+      clearRetryTimer();
     };
-  }, [startHealthCheck]);
+  }, [clearRetryTimer, startHealthCheck]);
 
   const healthError =
     healthErrorState?.type === "retrying"
@@ -226,15 +263,42 @@ export default function RagCopilotDemoPage() {
         <DemoTabBar
           tabs={tabs}
           activeTab={activeTab}
-          onChange={setActiveTab}
+          onChange={handleTabChange}
           accent="indigo"
           ariaLabel={t.headerTitle}
+          idPrefix={tabsId}
         />
 
-        <div role="tabpanel">
-          {activeTab === "rag" && <RagWorkspace uiLang={uiLang} />}
-          {activeTab === "triage" && <TriageWorkspace uiLang={uiLang} />}
-          {activeTab === "eval" && <EvalAndCorpusWorkspace uiLang={uiLang} />}
+        <div>
+          <div
+            role="tabpanel"
+            id={`${tabsId}-panel-rag`}
+            aria-labelledby={`${tabsId}-tab-rag`}
+            hidden={activeTab !== "rag"}
+            className={activeTab === "rag" ? undefined : "hidden"}
+          >
+            {visitedTabs.has("rag") && <RagWorkspace uiLang={uiLang} />}
+          </div>
+
+          <div
+            role="tabpanel"
+            id={`${tabsId}-panel-triage`}
+            aria-labelledby={`${tabsId}-tab-triage`}
+            hidden={activeTab !== "triage"}
+            className={activeTab === "triage" ? undefined : "hidden"}
+          >
+            {visitedTabs.has("triage") && <TriageWorkspace uiLang={uiLang} />}
+          </div>
+
+          <div
+            role="tabpanel"
+            id={`${tabsId}-panel-eval`}
+            aria-labelledby={`${tabsId}-tab-eval`}
+            hidden={activeTab !== "eval"}
+            className={activeTab === "eval" ? undefined : "hidden"}
+          >
+            {visitedTabs.has("eval") && <EvalAndCorpusWorkspace uiLang={uiLang} />}
+          </div>
         </div>
       </div>
     </div>

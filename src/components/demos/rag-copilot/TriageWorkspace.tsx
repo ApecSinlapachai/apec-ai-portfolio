@@ -59,7 +59,9 @@ const PRIORITY_BADGE: Record<TriageTicketResponse["priority"], string> = {
 
 export function TriageWorkspace({ uiLang }: { uiLang: LanguageMode }) {
   const [message, setMessage] = useState(SAMPLE_TICKETS[0].message);
-  const [channel, setChannel] = useState<"web_demo" | "line" | "email" | "api">("web_demo");
+  const [channel, setChannel] = useState<"web_demo" | "line" | "email" | "api">(
+    SAMPLE_TICKETS[0].channel,
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<TriageTicketResponse | null>(null);
@@ -131,6 +133,7 @@ export function TriageWorkspace({ uiLang }: { uiLang: LanguageMode }) {
               <button
                 key={sample.id}
                 type="button"
+                aria-pressed={isSelected}
                 disabled={loading}
                 onClick={() => {
                   setMessage(sample.message);

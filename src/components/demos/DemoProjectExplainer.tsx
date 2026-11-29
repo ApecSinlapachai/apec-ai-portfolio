@@ -78,7 +78,7 @@ export function DemoProjectExplainer({
         <button
           type="button"
           aria-expanded={open}
-          aria-controls={panelId}
+          aria-controls={open ? panelId : undefined}
           onClick={() => setOpen((prev) => !prev)}
           className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--background)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] transition-colors ${accentStyle.hoverBorder} focus-visible:outline-none focus-visible:ring-2 ${accentStyle.ring}`}
         >

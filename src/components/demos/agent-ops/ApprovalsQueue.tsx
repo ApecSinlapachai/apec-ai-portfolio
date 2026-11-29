@@ -44,6 +44,8 @@ export function ApprovalsQueue({ approvals, loading, onRefresh }: ApprovalsQueue
     } catch (err) {
       if (err instanceof ApiError) {
         setErrorMsg(err.detail);
+      } else if (err instanceof Error) {
+        setErrorMsg(err.message);
       } else {
         setErrorMsg("Failed to record HITL decision.");
       }
@@ -71,8 +73,9 @@ export function ApprovalsQueue({ approvals, loading, onRefresh }: ApprovalsQueue
             <button
               key={status}
               type="button"
+              aria-pressed={statusFilter === status}
               onClick={() => setStatusFilter(status)}
-              className={`rounded-lg border px-2.5 py-1 font-mono text-xs transition ${
+              className={`cursor-pointer rounded-lg border px-2.5 py-1 font-mono text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                 statusFilter === status
                   ? "border-cyan-500/60 bg-cyan-500/15 text-cyan-200"
                   : "border-slate-700 bg-slate-950 text-slate-400 hover:text-slate-200"
@@ -85,9 +88,9 @@ export function ApprovalsQueue({ approvals, loading, onRefresh }: ApprovalsQueue
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
             Refresh
           </button>
         </div>
@@ -148,6 +151,7 @@ export function ApprovalsQueue({ approvals, loading, onRefresh }: ApprovalsQueue
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                     <input
                       type="text"
+                      aria-label={`Audit reason for ${item.action_type} (${item.id})`}
                       value={reasonById[item.id] ?? ""}
                       onChange={(e) =>
                         setReasonById((prev) => ({ ...prev, [item.id]: e.target.value }))
@@ -160,18 +164,18 @@ export function ApprovalsQueue({ approvals, loading, onRefresh }: ApprovalsQueue
                         type="button"
                         disabled={busy}
                         onClick={() => handleDecision(item.id, "REJECTED")}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/50 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/25 disabled:opacity-50"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-rose-500/50 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        <XCircle className="h-3.5 w-3.5" />
+                        <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                         Reject
                       </button>
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => handleDecision(item.id, "APPROVED")}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                         {busy ? "Resuming..." : "Approve & Resume"}
                       </button>
                     </div>

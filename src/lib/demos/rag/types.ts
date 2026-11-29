@@ -10,9 +10,9 @@ export interface HealthResponse {
   status: string;
   version: string;
   database_connected: boolean;
-  chat_model?: string;
-  complex_model?: string;
-  embed_model?: string;
+  chat_model?: string | null;
+  complex_model?: string | null;
+  embed_model?: string | null;
 }
 
 export interface CitationItem {

@@ -24,7 +24,7 @@ function renderInline(line: string, keyPrefix: string): React.ReactNode[] {
     const raw = match[0];
     if (raw.startsWith("**") && raw.endsWith("**")) {
       tokens.push(
-        <strong key={`${keyPrefix}-b-${idx}`} className="font-semibold text-white">
+        <strong key={`${keyPrefix}-b-${idx}`} className="font-semibold text-slate-50">
           {raw.slice(2, -2)}
         </strong>,
       );

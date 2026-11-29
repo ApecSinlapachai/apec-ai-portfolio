@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   AlertTriangle,
   BookOpen,
@@ -101,11 +101,12 @@ const STATUS_STYLES: Record<
 
 export function RagWorkspace({ uiLang }: { uiLang: LanguageMode }) {
   const [query, setQuery] = useState(SAMPLE_QUERIES[0].query);
-  const [languageHint, setLanguageHint] = useState<"auto" | "th" | "en">("auto");
+  const [languageHint, setLanguageHint] = useState<"auto" | "th" | "en">(SAMPLE_QUERIES[0].hint);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<RAGQueryResponse | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(true);
+  const drawerId = useId();
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   async function runQuery(textToRun: string, hintToUse: "auto" | "th" | "en") {
@@ -189,6 +190,7 @@ export function RagWorkspace({ uiLang }: { uiLang: LanguageMode }) {
               <button
                 key={sample.id}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => handleSelectSample(sample)}
                 disabled={loading}
                 className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:opacity-50 ${toneClass} ${
@@ -380,24 +382,26 @@ export function RagWorkspace({ uiLang }: { uiLang: LanguageMode }) {
           <aside className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 shadow-xl lg:col-span-5">
             <button
               type="button"
+              aria-expanded={drawerOpen}
+              aria-controls={drawerOpen ? drawerId : undefined}
               onClick={() => setDrawerOpen((prev) => !prev)}
-              className="flex w-full items-center justify-between text-left"
+              className="flex w-full cursor-pointer items-center justify-between rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             >
               <div className="flex items-center gap-2">
-                <FileSearch className="h-4 w-4 text-indigo-400" />
+                <FileSearch className="h-4 w-4 text-indigo-400" aria-hidden="true" />
                 <h3 className="text-sm font-semibold text-slate-100">
                   Citation Drawer ({result.citations.length})
                 </h3>
               </div>
               {drawerOpen ? (
-                <ChevronUp className="h-4 w-4 text-slate-400" />
+                <ChevronUp className="h-4 w-4 text-slate-400" aria-hidden="true" />
               ) : (
-                <ChevronDown className="h-4 w-4 text-slate-400" />
+                <ChevronDown className="h-4 w-4 text-slate-400" aria-hidden="true" />
               )}
             </button>
 
             {drawerOpen && (
-              <div className="mt-4 space-y-3">
+              <div id={drawerId} className="mt-4 space-y-3">
                 {result.citations.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/50 p-4 text-xs text-slate-400">
                     No citations attached. Requests blocked by Stage 0/1/2 guardrails never fabricate

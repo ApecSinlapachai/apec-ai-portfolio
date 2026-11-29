@@ -104,6 +104,7 @@ export function DemoHealthBanner({
 
   const popoverId = useId();
   const controlsRef = useRef<HTMLDivElement | null>(null);
+  const pointerDownRef = useRef(false);
 
   const closePopover = () => {
     setPinnedOpen(false);
@@ -238,18 +239,28 @@ export function DemoHealthBanner({
               ) {
                 setFocusOpen(false);
                 setPinnedOpen(false);
+                pointerDownRef.current = false;
               }
             }}
-            className="sm:relative"
           >
             <button
               type="button"
               aria-label={t.endpointInfoAria}
               aria-expanded={popoverOpen}
-              aria-controls={popoverId}
-              onFocus={() => setFocusOpen(true)}
+              aria-controls={popoverOpen ? popoverId : undefined}
+              onPointerDown={() => {
+                pointerDownRef.current = true;
+              }}
+              onFocus={() => {
+                if (pointerDownRef.current) {
+                  pointerDownRef.current = false;
+                  return;
+                }
+                setFocusOpen(true);
+              }}
               onClick={() => {
-                if (pinnedOpen) {
+                pointerDownRef.current = false;
+                if (popoverOpen) {
                   closePopover();
                 } else {
                   setPinnedOpen(true);
@@ -269,7 +280,7 @@ export function DemoHealthBanner({
                 id={popoverId}
                 role="region"
                 aria-label={t.endpointPopoverTitle}
-                className="absolute left-0 right-0 top-full z-30 pt-2 sm:left-auto sm:right-0 sm:w-80"
+                className="absolute left-0 right-0 top-full z-30 pt-2 lg:left-auto lg:right-0 lg:w-80"
               >
                 <div className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-3 text-left shadow-lg">
                   <div className="text-xs font-semibold text-[var(--foreground)]">
@@ -290,7 +301,7 @@ export function DemoHealthBanner({
       </div>
 
       {error && (
-        <p className="mt-2 text-xs leading-relaxed text-amber-300">
+        <p className="mt-2 text-xs leading-relaxed text-[var(--warning)]">
           {error} {t.coldStartHint}
         </p>
       )}
