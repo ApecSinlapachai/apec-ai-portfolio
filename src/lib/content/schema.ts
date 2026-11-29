@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+const HttpUrlSchema = z
+  .string()
+  .url()
+  .regex(/^https?:\/\//i, "URL must use http:// or https://");
+
 export const MetricSchema = z.object({
   label: z.string().min(1),
   labelTh: z.string().min(1).optional(),
@@ -25,9 +30,12 @@ export const ProjectFrontmatterSchema = z.object({
   featured: z.boolean().default(false),
   order: z.number().int().min(1),
   category: z.string().min(1),
-  demoPath: z.string().startsWith("/").optional(),
-  repoUrl: z.string().url(),
-  liveBackendUrl: z.string().url().optional(),
+  demoPath: z
+    .string()
+    .regex(/^\/(?!\/)/, "demoPath must start with a single '/'")
+    .optional(),
+  repoUrl: HttpUrlSchema,
+  liveBackendUrl: HttpUrlSchema.optional(),
   stack: z.array(z.string().min(1)).min(1),
   metrics: z.array(MetricSchema).min(1),
   starterPrompts: z.array(z.string().min(1)).min(1),
@@ -40,14 +48,20 @@ export const ProfileFrontmatterSchema = z.object({
   headlineTh: z.string().min(1).optional(),
   location: z.string().min(1),
   locationTh: z.string().min(1).optional(),
-  githubUrl: z.string().url(),
-  linkedinUrl: z.string().url(),
-  tilRepoUrl: z.string().url(),
+  githubUrl: HttpUrlSchema,
+  linkedinUrl: HttpUrlSchema,
+  tilRepoUrl: HttpUrlSchema,
+});
+
+export const TilFrontmatterSchema = z.object({
+  title: z.string().min(1),
+  repoUrl: HttpUrlSchema,
 });
 
 export type LocalizedText = z.infer<typeof LocalizedTextSchema>;
 export type ProjectFrontmatter = z.infer<typeof ProjectFrontmatterSchema>;
 export type ProfileFrontmatter = z.infer<typeof ProfileFrontmatterSchema>;
+export type TilFrontmatter = z.infer<typeof TilFrontmatterSchema>;
 
 export interface ProjectDoc extends ProjectFrontmatter {
   body: string;

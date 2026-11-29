@@ -1,12 +1,14 @@
 import fs from "fs";
 import path from "path";
 import matter from "gray-matter";
+import { z } from "zod";
 import {
   KnowledgeChunk,
   ProfileDoc,
   ProfileFrontmatterSchema,
   ProjectDoc,
   ProjectFrontmatterSchema,
+  TilFrontmatterSchema,
 } from "./schema";
 
 const CONTENT_DIR = path.join(process.cwd(), "content");
@@ -15,7 +17,28 @@ const TIL_DIR = path.join(CONTENT_DIR, "til");
 
 let cachedChunks: KnowledgeChunk[] | null = null;
 
-function splitMarkdownIntoSections(
+function parseFrontmatter<T>(
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  data: unknown,
+  filename: string
+): T {
+  const result = schema.safeParse(data);
+  if (!result.success) {
+    const issues = result.error.issues
+      .map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`)
+      .join("; ");
+    throw new Error(`Invalid frontmatter in ${filename}: ${issues}`, {
+      cause: result.error,
+    });
+  }
+  return result.data;
+}
+
+/**
+ * Splits a Markdown document into sections at level 2/3 headings while
+ * ignoring `#` lines inside fenced code blocks (``` or ~~~).
+ */
+export function splitMarkdownIntoSections(
   body: string,
   defaultSection: string
 ): Array<{ section: string; content: string }> {
@@ -23,6 +46,7 @@ function splitMarkdownIntoSections(
   const sections: Array<{ section: string; content: string }> = [];
   let currentSection = defaultSection;
   let buffer: string[] = [];
+  let activeFence: { char: string; len: number } | null = null;
 
   const flush = () => {
     const text = buffer.join("\n").trim();
@@ -33,7 +57,25 @@ function splitMarkdownIntoSections(
   };
 
   for (const line of lines) {
-    const headingMatch = line.match(/^#{2,3}\s+(.+)$/);
+    const fenceMatch = line.match(/^\s*(`{3,}|~{3,})/);
+    if (fenceMatch) {
+      const marker = fenceMatch[1];
+      const char = marker[0];
+      const len = marker.length;
+      if (!activeFence) {
+        activeFence = { char, len };
+      } else if (
+        activeFence.char === char &&
+        len >= activeFence.len &&
+        /^\s*(`{3,}|~{3,})\s*$/.test(line)
+      ) {
+        activeFence = null;
+      }
+      buffer.push(line);
+      continue;
+    }
+
+    const headingMatch = !activeFence ? line.match(/^#{2,3}\s+(.+)$/) : null;
     if (headingMatch) {
       flush();
       currentSection = headingMatch[1].trim();
@@ -50,7 +92,11 @@ export function getProfile(): ProfileDoc {
   const filePath = path.join(CONTENT_DIR, "profile.md");
   const raw = fs.readFileSync(filePath, "utf8");
   const parsed = matter(raw);
-  const frontmatter = ProfileFrontmatterSchema.parse(parsed.data);
+  const frontmatter = parseFrontmatter(
+    ProfileFrontmatterSchema,
+    parsed.data,
+    "content/profile.md"
+  );
 
   return {
     ...frontmatter,
@@ -62,12 +108,26 @@ export function getAllProjects(options?: { includePlanned?: boolean }): ProjectD
   if (!fs.existsSync(PROJECTS_DIR)) return [];
   const files = fs
     .readdirSync(PROJECTS_DIR)
-    .filter((f) => f.endsWith(".md") && !f.startsWith("_TEMPLATE"));
+    .filter((f) => f.endsWith(".md") && !f.startsWith("_TEMPLATE"))
+    .sort((a, b) => a.localeCompare(b));
 
+  const seenSlugs = new Set<string>();
   const projects = files.map((file) => {
     const raw = fs.readFileSync(path.join(PROJECTS_DIR, file), "utf8");
     const parsed = matter(raw);
-    const frontmatter = ProjectFrontmatterSchema.parse(parsed.data);
+    const frontmatter = parseFrontmatter(
+      ProjectFrontmatterSchema,
+      parsed.data,
+      `content/projects/${file}`
+    );
+
+    if (seenSlugs.has(frontmatter.slug)) {
+      throw new Error(
+        `Duplicate project slug "${frontmatter.slug}" found in content/projects/${file}`
+      );
+    }
+    seenSlugs.add(frontmatter.slug);
+
     return {
       ...frontmatter,
       body: parsed.content.trim(),
@@ -87,7 +147,8 @@ export function getProjectBySlug(slug: string): ProjectDoc | null {
 }
 
 export function getKnowledgeChunks(forceReload = false): KnowledgeChunk[] {
-  if (cachedChunks && !forceReload) {
+  const isProd = process.env.NODE_ENV === "production";
+  if (isProd && cachedChunks && !forceReload) {
     return cachedChunks;
   }
 
@@ -95,6 +156,15 @@ export function getKnowledgeChunks(forceReload = false): KnowledgeChunk[] {
 
   // 1. Profile SOT
   const profile = getProfile();
+  const profileHeader = [
+    `${profile.name} (${profile.role}). ${profile.headline}`,
+    profile.headlineTh ? `Headline (TH): ${profile.headlineTh}` : "",
+    `Location: ${profile.location}`,
+    profile.locationTh ? `Location (TH): ${profile.locationTh}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
   const profileSections = splitMarkdownIntoSections(profile.body, "Profile Overview");
   profileSections.forEach((sec, idx) => {
     chunks.push({
@@ -104,14 +174,23 @@ export function getKnowledgeChunks(forceReload = false): KnowledgeChunk[] {
       section: sec.section,
       sourceLabel: `Profile · ${sec.section}`,
       sourceUrl: "/",
-      content: `${profile.name} (${profile.role}). ${profile.headline}\n${sec.section}\n${sec.content}`,
+      content: `${profileHeader}\n${sec.section}\n${sec.content}`,
     });
   });
 
   // 2. Projects SOT (Auto-discovers every non-template .md in content/projects/)
   const projects = getAllProjects({ includePlanned: false });
   for (const project of projects) {
-    const metricsText = project.metrics.map((m) => `${m.label}: ${m.value}`).join(" | ");
+    const metricsText = project.metrics
+      .map((m) => {
+        const enPart = `${m.label}: ${m.value}`;
+        const thPart =
+          m.labelTh || m.valueTh
+            ? ` (${m.labelTh ?? m.label}: ${m.valueTh ?? m.value})`
+            : "";
+        return `${enPart}${thPart}`;
+      })
+      .join(" | ");
     const stackText = project.stack.join(", ");
 
     // Summary chunk for high-level & comparison queries
@@ -154,33 +233,33 @@ export function getKnowledgeChunks(forceReload = false): KnowledgeChunk[] {
   if (fs.existsSync(TIL_DIR)) {
     const tilFiles = fs
       .readdirSync(TIL_DIR)
-      .filter((f) => f.endsWith(".md") && !f.startsWith("_TEMPLATE"));
+      .filter((f) => f.endsWith(".md") && !f.startsWith("_TEMPLATE"))
+      .sort((a, b) => a.localeCompare(b));
 
     for (const file of tilFiles) {
       const raw = fs.readFileSync(path.join(TIL_DIR, file), "utf8");
       const parsed = matter(raw);
-      const repoUrl =
-        typeof parsed.data.repoUrl === "string"
-          ? parsed.data.repoUrl
-          : "https://github.com/ApecSinlapachai/ai-automation-til";
-      const docTitle =
-        typeof parsed.data.title === "string" ? parsed.data.title : "Engineering TIL Notes";
+      const frontmatter = parseFrontmatter(
+        TilFrontmatterSchema,
+        parsed.data,
+        `content/til/${file}`
+      );
 
       const sections = splitMarkdownIntoSections(parsed.content.trim(), "TIL Highlights");
       sections.forEach((sec, idx) => {
         chunks.push({
           id: `til-${file.replace(/\.md$/, "")}-${idx + 1}`,
           scope: "til",
-          title: docTitle,
+          title: frontmatter.title,
           section: sec.section,
           sourceLabel: `TIL · ${sec.section}`,
-          sourceUrl: repoUrl,
-          content: `${docTitle} — ${sec.section}\n${sec.content}`,
+          sourceUrl: frontmatter.repoUrl,
+          content: `${frontmatter.title} — ${sec.section}\n${sec.content}`,
         });
       });
     }
   }
 
-  cachedChunks = chunks;
+  cachedChunks = isProd ? chunks : null;
   return chunks;
 }
