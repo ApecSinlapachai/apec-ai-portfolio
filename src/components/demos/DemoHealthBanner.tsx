@@ -142,6 +142,15 @@ export function DemoHealthBanner({
   const isBusy = status === "checking" || status === "warming";
   const isOk = status === "ready";
 
+  const localizedStatusDetail = (() => {
+    if (!statusDetail) return undefined;
+    const normalized = statusDetail.trim().toLowerCase();
+    if (normalized === "disconnected") return t.statusDisconnected;
+    if (normalized === "connected") return t.statusConnected;
+    if (normalized === "degraded") return t.statusDegraded;
+    return statusDetail;
+  })();
+
   const statusBadgeText =
     status === "warming"
       ? t.wakingContainer
@@ -150,7 +159,7 @@ export function DemoHealthBanner({
         : status === "ready"
           ? t.onlinePg16
           : status === "degraded"
-            ? `${t.degradedLabel}${statusDetail ? ` (${statusDetail})` : ""}`
+            ? `${t.degradedLabel}${localizedStatusDetail ? ` (${localizedStatusDetail})` : ""}`
             : t.offlineUnreachable;
 
   return (
