@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { getSiteHost } from "@/lib/site";
 
 export const alt =
   "Apec Sinlapachai — AI & AI Automation Engineer Portfolio";
@@ -13,6 +14,8 @@ const PROOF_BADGES = [
 ] as const;
 
 export default function OpenGraphImage() {
+  const siteHost = getSiteHost();
+
   return new ImageResponse(
     (
       <div
@@ -81,7 +84,7 @@ export default function OpenGraphImage() {
                 letterSpacing: "0.01em",
               }}
             >
-              apec-ai-portfolio.vercel.app
+              {siteHost}
             </span>
           </div>
 

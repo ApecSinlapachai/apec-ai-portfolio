@@ -64,17 +64,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleLang = useCallback(() => {
-    setLangState((prev) => {
-      const next: Lang = prev === "en" ? "th" : "en";
-      applyLangToDocument(next);
-      try {
-        localStorage.setItem(LANG_STORAGE_KEY, next);
-      } catch {
-        // Ignore storage errors in restricted browser contexts
-      }
-      return next;
-    });
-  }, []);
+    const next: Lang = lang === "en" ? "th" : "en";
+    setLang(next);
+  }, [lang, setLang]);
 
   const value = useMemo(
     () => ({ lang, setLang, toggleLang }),

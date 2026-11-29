@@ -79,6 +79,7 @@ export default function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={active ? "page" : undefined}
                   className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:px-3 sm:text-sm ${
                     active
                       ? "border border-[var(--border-strong)] bg-[var(--surface-elevated)] text-[var(--accent)]"
@@ -93,6 +94,7 @@ export default function Navbar() {
 
           <Link
             href="/chat"
+            aria-current={pathname.startsWith("/chat") ? "page" : undefined}
             className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] sm:gap-1.5 sm:px-3 sm:text-sm ${
               pathname.startsWith("/chat")
                 ? "bg-[var(--accent-hover)] text-[var(--accent-fg)]"
@@ -136,6 +138,7 @@ export default function Navbar() {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={active ? "page" : undefined}
               className={`whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
                 active
                   ? "bg-[var(--surface-elevated)] text-[var(--accent)]"

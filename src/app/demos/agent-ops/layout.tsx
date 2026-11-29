@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { SITE_URL } from "@/lib/site";
 
 const TITLE = "Production AI Agent Ops — Live Demo | Apec Sinlapachai";
 const DESCRIPTION =
@@ -8,9 +9,12 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
+  alternates: {
+    canonical: "/demos/agent-ops",
+  },
   openGraph: {
     type: "website",
-    url: "https://apec-ai-portfolio.vercel.app/demos/agent-ops",
+    url: `${SITE_URL}/demos/agent-ops`,
     siteName: "Apec Sinlapachai — AI & AI Automation Engineer",
     title: TITLE,
     description: DESCRIPTION,

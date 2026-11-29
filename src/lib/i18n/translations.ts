@@ -45,6 +45,10 @@ export interface TranslationDictionary {
     mobileNavAria: string;
     toggleLangAria: string;
     toggleLangTitle: string;
+    switchToLightAria: string;
+    switchToDarkAria: string;
+    switchToLightTitle: string;
+    switchToDarkTitle: string;
   };
   demoTopBar: {
     sameOriginProxy: string;
@@ -69,6 +73,9 @@ export interface TranslationDictionary {
     retryLabel: string;
     offlineApiPrefix: string;
     offlineRetriesSuffix: string;
+    statusDisconnected: string;
+    statusConnected: string;
+    statusDegraded: string;
   };
   footer: {
     title: string;
@@ -138,10 +145,6 @@ export interface TranslationDictionary {
     topBarDefaultQuestion: string;
     headerTitle: string;
     headerSubtitle: string;
-    proxyTitlePrefix: string;
-    apiReadyPrefix: string;
-    apiWarming: string;
-    apiOffline: string;
     explainer: DemoExplainerTranslation;
     tabs: {
       rag: string;
@@ -154,11 +157,6 @@ export interface TranslationDictionary {
     topBarDefaultQuestion: string;
     headerTitle: string;
     headerSubtitle: string;
-    endpointLabel: string;
-    waitingApiPrefix: string;
-    retryLabel: string;
-    offlineApiPrefix: string;
-    offlineRetriesSuffix: string;
     benchmarkLoadError: string;
     explainer: DemoExplainerTranslation;
     tabs: {
@@ -167,6 +165,21 @@ export interface TranslationDictionary {
       dlq: string;
       benchmark: string;
     };
+  };
+  notFound: {
+    code: string;
+    badge: string;
+    title: string;
+    description: string;
+    backHome: string;
+    openChat: string;
+  };
+  errorBoundary: {
+    badge: string;
+    title: string;
+    description: string;
+    retry: string;
+    backHome: string;
   };
 }
 
@@ -184,6 +197,10 @@ export const translations: Record<Lang, TranslationDictionary> = {
       mobileNavAria: "Mobile navigation",
       toggleLangAria: "Switch language to Thai",
       toggleLangTitle: "Switch UI language to ไทย (Thai)",
+      switchToLightAria: "Switch to light theme",
+      switchToDarkAria: "Switch to dark theme",
+      switchToLightTitle: "Switch to Light Mode",
+      switchToDarkTitle: "Switch to Dark Mode",
     },
     demoTopBar: {
       sameOriginProxy: "Same-Origin Proxy",
@@ -210,6 +227,9 @@ export const translations: Record<Lang, TranslationDictionary> = {
       retryLabel: "retry",
       offlineApiPrefix: "Could not connect to API via",
       offlineRetriesSuffix: "retries",
+      statusDisconnected: "disconnected",
+      statusConnected: "connected",
+      statusDegraded: "degraded",
     },
     footer: {
       title: "Apec Sinlapachai — AI & AI Automation Engineer",
@@ -363,10 +383,6 @@ export const translations: Record<Lang, TranslationDictionary> = {
       headerTitle: "Enterprise RAG Ops Copilot",
       headerSubtitle:
         "Thai–English Hybrid RAG • Pydantic v2 Ticket Triage • 25-Case Eval Gate",
-      proxyTitlePrefix: "API proxied via",
-      apiReadyPrefix: "API Ready",
-      apiWarming: "Warming API…",
-      apiOffline: "API Offline / Cold",
       explainer: {
         badge: "Plain-Language Guide",
         title:
@@ -398,11 +414,6 @@ export const translations: Record<Lang, TranslationDictionary> = {
       headerTitle: "Production AI Agent Ops",
       headerSubtitle:
         "No-Login Live Control Plane • LangGraph State Machine • PDPA Redaction • HITL • Idempotent Retry + DLQ",
-      endpointLabel: "endpoint",
-      waitingApiPrefix: "Waiting for API via",
-      retryLabel: "retry",
-      offlineApiPrefix: "Could not connect to API via",
-      offlineRetriesSuffix: "retries",
       benchmarkLoadError: "Failed to load benchmark scorecard.",
       explainer: {
         badge: "Plain-Language Guide",
@@ -429,6 +440,23 @@ export const translations: Record<Lang, TranslationDictionary> = {
         benchmark: "Cost Benchmark",
       },
     },
+    notFound: {
+      code: "404",
+      badge: "Route Not Found",
+      title: "Page or Case Study Not Found",
+      description:
+        "The requested route or project slug does not exist in the portfolio Single Source of Truth. Return to the overview or ask the AI Copilot.",
+      backHome: "Back to Portfolio Overview",
+      openChat: "Ask AI Copilot",
+    },
+    errorBoundary: {
+      badge: "Runtime Error Boundary",
+      title: "Something went wrong",
+      description:
+        "An unexpected error occurred while rendering this view. You can retry rendering or return to the portfolio overview.",
+      retry: "Try Again",
+      backHome: "Back to Overview",
+    },
   },
   th: {
     nav: {
@@ -443,6 +471,10 @@ export const translations: Record<Lang, TranslationDictionary> = {
       mobileNavAria: "เมนูนำทางมือถือ",
       toggleLangAria: "Switch language to English",
       toggleLangTitle: "สลับภาษาเป็นภาษาอังกฤษ (English)",
+      switchToLightAria: "สลับเป็นโหมดสว่าง",
+      switchToDarkAria: "สลับเป็นโหมดมืด",
+      switchToLightTitle: "สลับเป็นโหมดสว่าง (Light Mode)",
+      switchToDarkTitle: "สลับเป็นโหมดมืด (Dark Mode)",
     },
     demoTopBar: {
       sameOriginProxy: "พร็อกซี Same-Origin",
@@ -469,6 +501,9 @@ export const translations: Record<Lang, TranslationDictionary> = {
       retryLabel: "ลองใหม่ครั้งที่",
       offlineApiPrefix: "ไม่สามารถเชื่อมต่อ API ผ่าน",
       offlineRetriesSuffix: "ครั้ง",
+      statusDisconnected: "ไม่ได้เชื่อมต่อ",
+      statusConnected: "เชื่อมต่อแล้ว",
+      statusDegraded: "ทำงานลดระดับ",
     },
     footer: {
       title: "Apec Sinlapachai — วิศวกร AI และระบบอัตโนมัติ (AI Automation)",
@@ -619,10 +654,6 @@ export const translations: Record<Lang, TranslationDictionary> = {
       headerTitle: "Enterprise RAG Ops Copilot",
       headerSubtitle:
         "ระบบ Hybrid RAG ไทย–อังกฤษ • คัดแยก Ticket ด้วย Pydantic v2 • เกณฑ์ประเมิน 25 เคส",
-      proxyTitlePrefix: "เชื่อมต่อ API ผ่านพร็อกซี",
-      apiReadyPrefix: "API พร้อมใช้งาน",
-      apiWarming: "กำลังปลุก API…",
-      apiOffline: "API ออฟไลน์ / กำลังเริ่ม",
       explainer: {
         badge: "อธิบายระบบแบบเข้าใจง่าย",
         title:
@@ -654,11 +685,6 @@ export const translations: Record<Lang, TranslationDictionary> = {
       headerTitle: "Production AI Agent Ops",
       headerSubtitle:
         "Control Plane ใช้งานจริงไม่ต้องล็อกอิน • LangGraph State Machine • ปกปิด PDPA • อนุมัติ HITL • Retry แบบ Idempotent + DLQ",
-      endpointLabel: "endpoint",
-      waitingApiPrefix: "กำลังรอการตอบกลับจาก API ผ่าน",
-      retryLabel: "ลองใหม่ครั้งที่",
-      offlineApiPrefix: "ไม่สามารถเชื่อมต่อ API ผ่าน",
-      offlineRetriesSuffix: "ครั้ง",
       benchmarkLoadError: "ไม่สามารถโหลดตารางคะแนน Benchmark ได้",
       explainer: {
         badge: "อธิบายระบบแบบเข้าใจง่าย",
@@ -684,6 +710,23 @@ export const translations: Record<Lang, TranslationDictionary> = {
         dlq: "คิวงานล้มเหลว (DLQ)",
         benchmark: "วัดผลต้นทุน",
       },
+    },
+    notFound: {
+      code: "404",
+      badge: "ไม่พบหน้าที่ต้องการ",
+      title: "ไม่พบหน้าเว็บหรือกรณีศึกษาที่ระบุ",
+      description:
+        "ไม่พบเส้นทางหรือรหัสโปรเจกต์ที่ร้องขอในคลังข้อมูลของพอร์ตโฟลิโอ สามารถกลับไปหน้าภาพรวมหรือสอบถาม AI Copilot ได้ครับ",
+      backHome: "กลับหน้าภาพรวมพอร์ตโฟลิโอ",
+      openChat: "ถาม AI Copilot",
+    },
+    errorBoundary: {
+      badge: "ระบบดักจับข้อผิดพลาด",
+      title: "เกิดข้อผิดพลาดในการแสดงผล",
+      description:
+        "เกิดข้อผิดพลาดที่ไม่คาดคิดระหว่างการแสดงผลหน้านี้ สามารถกดลองใหม่หรือกลับไปหน้าหลักได้ครับ",
+      retry: "ลองใหม่อีกครั้ง",
+      backHome: "กลับหน้าหลัก",
     },
   },
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -50,13 +50,91 @@ type ChatErrorState =
   | { type: "server"; status: number; message?: string }
   | null;
 
+interface ChatApiSuccess {
+  answer: string;
+  citations?: Citation[];
+  model_used?: string;
+  latency_ms?: number;
+  refused?: boolean;
+  refusal_reason?: string;
+}
+
+interface ChatApiError {
+  error?: string;
+}
+
+function isSafeExternalUrl(url: string): boolean {
+  return /^https?:\/\//i.test(url);
+}
+
+function isSafeInternalUrl(url: string): boolean {
+  return /^\/(?!\/)/.test(url);
+}
+
+function renderAssistantLines(content: string): React.ReactNode {
+  return content.split(/\r?\n/).map((line, idx) => {
+    const trimmed = line.trim();
+    if (!trimmed) return <div key={`sp-${idx}`} className="h-1" />;
+
+    const headingMatch = /^(#{1,3})\s+(.*)$/.exec(trimmed);
+    if (headingMatch) {
+      return (
+        <h4
+          key={`h-${idx}`}
+          className="pt-1 text-sm font-semibold text-[var(--accent)]"
+        >
+          {renderInlineMarkdown(headingMatch[2])}
+        </h4>
+      );
+    }
+
+    const bulletMatch = /^([-*•])\s+(.*)$/.exec(trimmed);
+    if (bulletMatch) {
+      return (
+        <div key={`li-${idx}`} className="flex items-start gap-2 pl-1">
+          <span
+            className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"
+            aria-hidden="true"
+          />
+          <span className="min-w-0 flex-1">
+            {renderInlineMarkdown(bulletMatch[2])}
+          </span>
+        </div>
+      );
+    }
+
+    const numberedMatch = /^(\d+\.)\s+(.*)$/.exec(trimmed);
+    if (numberedMatch) {
+      return (
+        <div key={`ol-${idx}`} className="flex items-start gap-2 pl-1">
+          <span className="shrink-0 font-mono text-xs font-semibold leading-relaxed text-[var(--accent)] tabular-nums">
+            {numberedMatch[1]}
+          </span>
+          <span className="min-w-0 flex-1">
+            {renderInlineMarkdown(numberedMatch[2])}
+          </span>
+        </div>
+      );
+    }
+
+    return <p key={`p-${idx}`}>{renderInlineMarkdown(trimmed)}</p>;
+  });
+}
+
 export default function ChatCopilot({ projectScopes }: ChatCopilotProps) {
   const { lang } = useLanguage();
   const t = translations[lang].chat;
 
+  const validScopeValues = useMemo(
+    () => new Set(["all", "profile", ...projectScopes.map((p) => p.value)]),
+    [projectScopes]
+  );
+
   const searchParams = useSearchParams();
-  const initialScope = searchParams.get("scope") || "all";
-  const initialQuery = searchParams.get("q") || "";
+  const rawScope = searchParams.get("scope");
+  const initialScope =
+    rawScope && validScopeValues.has(rawScope) ? rawScope : "all";
+  const initialQuery = (searchParams.get("q") || "").slice(0, 500);
 
   const [scope, setScope] = useState<string>(initialScope);
   const [input, setInput] = useState<string>(initialQuery);
@@ -65,6 +143,13 @@ export default function ChatCopilot({ projectScopes }: ChatCopilotProps) {
   const [errorState, setErrorState] = useState<ChatErrorState>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   const scopes: ScopeOption[] = [
     { value: "all", label: t.allScopeLabel },
@@ -76,6 +161,12 @@ export default function ChatCopilot({ projectScopes }: ChatCopilotProps) {
     const trimmed = textToSend.trim();
     if (!trimmed || loading) return;
 
+    const safeScope = validScopeValues.has(targetScope) ? targetScope : "all";
+
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setErrorState(null);
     const userMsg: ChatMessage = {
       id: `user-${Date.now()}`,
@@ -84,18 +175,22 @@ export default function ChatCopilot({ projectScopes }: ChatCopilotProps) {
     };
 
     setMessages((prev) => [...prev, userMsg]);
-    setInput("");
     setLoading(true);
 
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: trimmed, scope: targetScope }),
+        body: JSON.stringify({ message: trimmed, scope: safeScope }),
+        signal: controller.signal,
       });
 
-      const data = await res.json();
+      const data = (await res.json().catch(() => null)) as
+        | (ChatApiSuccess & ChatApiError)
+        | null;
+
       if (!res.ok) {
+        setMessages((prev) => prev.filter((m) => m.id !== userMsg.id));
         setErrorState({
           type: "server",
           status: res.status,
@@ -104,21 +199,41 @@ export default function ChatCopilot({ projectScopes }: ChatCopilotProps) {
         return;
       }
 
+      if (!data || typeof data.answer !== "string") {
+        setMessages((prev) => prev.filter((m) => m.id !== userMsg.id));
+        setErrorState({
+          type: "server",
+          status: res.status,
+        });
+        return;
+      }
+
       const assistantMsg: ChatMessage = {
         id: `bot-${Date.now()}`,
         role: "assistant",
         content: data.answer,
-        citations: data.citations || [],
+        citations: Array.isArray(data.citations) ? data.citations : [],
         modelUsed: data.model_used,
         latencyMs: data.latency_ms,
         refused: Boolean(data.refused),
         refusalReason: data.refusal_reason,
       };
       setMessages((prev) => [...prev, assistantMsg]);
-    } catch {
+      setInput("");
+    } catch (err) {
+      if (
+        (err instanceof DOMException && err.name === "AbortError") ||
+        controller.signal.aborted
+      ) {
+        return;
+      }
+      setMessages((prev) => prev.filter((m) => m.id !== userMsg.id));
       setErrorState({ type: "network" });
     } finally {
-      setLoading(false);
+      if (abortControllerRef.current === controller) {
+        setLoading(false);
+        abortControllerRef.current = null;
+      }
     }
   };
 
@@ -144,8 +259,8 @@ export default function ChatCopilot({ projectScopes }: ChatCopilotProps) {
 
   const handleSelectChip = (chip: { scope: string; prompt: string }) => {
     // Auto-Fill Only: fill scope + input and focus without auto-submitting
-    setScope(chip.scope);
-    setInput(chip.prompt);
+    setScope(validScopeValues.has(chip.scope) ? chip.scope : "all");
+    setInput(chip.prompt.slice(0, 500));
     inputRef.current?.focus();
   };
 
@@ -201,6 +316,7 @@ export default function ChatCopilot({ projectScopes }: ChatCopilotProps) {
             <button
               key={item.value}
               type="button"
+              aria-pressed={active}
               onClick={() => setScope(item.value)}
               className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
                 active
@@ -286,23 +402,7 @@ export default function ChatCopilot({ projectScopes }: ChatCopilotProps) {
               >
                 {msg.role === "assistant" ? (
                   <div className="space-y-1.5">
-                    {msg.content.split(/\r?\n/).map((line, idx) => {
-                      const trimmed = line.trim();
-                      if (!trimmed) return <div key={idx} className="h-1" />;
-                      if (trimmed.startsWith("- ")) {
-                        return (
-                          <div key={idx} className="flex gap-2 pl-1">
-                            <span className="text-[var(--accent)]" aria-hidden="true">
-                              •
-                            </span>
-                            <span className="min-w-0">
-                              {renderInlineMarkdown(trimmed.slice(2))}
-                            </span>
-                          </div>
-                        );
-                      }
-                      return <p key={idx}>{renderInlineMarkdown(trimmed)}</p>;
-                    })}
+                    {renderAssistantLines(msg.content)}
                   </div>
                 ) : (
                   <div className="whitespace-pre-wrap">{msg.content}</div>
@@ -310,37 +410,44 @@ export default function ChatCopilot({ projectScopes }: ChatCopilotProps) {
 
                 {msg.role === "assistant" && (
                   <div className="mt-3 space-y-2.5 border-t border-[var(--border)] pt-2.5">
-                    {msg.citations && msg.citations.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {msg.citations.map((cit) => {
-                          const isExternal = cit.url.startsWith("http");
-                          if (isExternal) {
+                    {(() => {
+                      const safeCitations = (msg.citations ?? []).filter(
+                        (cit) =>
+                          isSafeExternalUrl(cit.url) ||
+                          isSafeInternalUrl(cit.url)
+                      );
+                      if (safeCitations.length === 0) return null;
+                      return (
+                        <div className="flex flex-wrap gap-1.5">
+                          {safeCitations.map((cit) => {
+                            if (isSafeExternalUrl(cit.url)) {
+                              return (
+                                <a
+                                  key={cit.id}
+                                  href={cit.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--accent-emerald)] transition-colors hover:border-[var(--accent-emerald)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                                >
+                                  <span className="truncate">{cit.label}</span>
+                                  <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                </a>
+                              );
+                            }
                             return (
-                              <a
+                              <Link
                                 key={cit.id}
                                 href={cit.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--accent-emerald)] transition-colors hover:border-[var(--accent-emerald)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                                className="inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--accent)] transition-colors hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                               >
                                 <span className="truncate">{cit.label}</span>
                                 <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
-                              </a>
+                              </Link>
                             );
-                          }
-                          return (
-                            <Link
-                              key={cit.id}
-                              href={cit.url}
-                              className="inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--accent)] transition-colors hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                            >
-                              <span className="truncate">{cit.label}</span>
-                              <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    )}
+                          })}
+                        </div>
+                      );
+                    })()}
 
                     <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[var(--muted)] tabular-nums">
                       {msg.refused ? (
@@ -415,6 +522,7 @@ export default function ChatCopilot({ projectScopes }: ChatCopilotProps) {
           ref={inputRef}
           type="text"
           autoComplete="off"
+          readOnly={loading}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           maxLength={500}
@@ -423,11 +531,12 @@ export default function ChatCopilot({ projectScopes }: ChatCopilotProps) {
         />
         <button
           type="submit"
+          aria-label={t.sendButton}
           disabled={loading || !input.trim()}
           className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] disabled:cursor-not-allowed disabled:opacity-50 sm:px-5"
         >
           <Send className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden sm:inline">{t.sendButton}</span>
+          <span className="sr-only sm:not-sr-only">{t.sendButton}</span>
         </button>
       </form>
     </div>

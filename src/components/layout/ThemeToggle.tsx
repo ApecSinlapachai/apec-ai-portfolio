@@ -2,8 +2,12 @@
 
 import React, { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { translations } from "@/lib/i18n/translations";
 
 export default function ThemeToggle() {
+  const { lang } = useLanguage();
+  const t = translations[lang].nav;
   const [theme, setTheme] = useState<"dark" | "light">("dark");
 
   useEffect(() => {
@@ -27,12 +31,15 @@ export default function ThemeToggle() {
     }
   };
 
+  const ariaLabel = theme === "dark" ? t.switchToLightAria : t.switchToDarkAria;
+  const title = theme === "dark" ? t.switchToLightTitle : t.switchToDarkTitle;
+
   return (
     <button
       type="button"
       onClick={toggle}
-      aria-label="Toggle light/dark theme"
-      title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+      aria-label={ariaLabel}
+      title={title}
       className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
     >
       {theme === "dark" ? (

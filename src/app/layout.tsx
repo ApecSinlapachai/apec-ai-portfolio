@@ -4,6 +4,7 @@ import { Anuphan, Inter, JetBrains_Mono } from "next/font/google";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { LanguageProvider } from "@/lib/i18n/LanguageContext";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({
@@ -14,7 +15,7 @@ const inter = Inter({
 });
 
 const anuphan = Anuphan({
-  subsets: ["thai", "latin"],
+  subsets: ["thai"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-thai",
   display: "swap",
@@ -27,7 +28,6 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const SITE_URL = "https://apec-ai-portfolio.vercel.app";
 const SITE_TITLE = "Apec Sinlapachai | AI & AI Automation Engineer Portfolio";
 const SITE_DESCRIPTION =
   "Unified AI Engineering Portfolio featuring live Enterprise Hybrid RAG Copilot, Production LangGraph AI Agent Ops, verified eval benchmarks, and a Zero-Cold-Start AI Copilot.";

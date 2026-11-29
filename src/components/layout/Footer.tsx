@@ -9,6 +9,7 @@ import { translations } from "@/lib/i18n/translations";
 export default function Footer() {
   const { lang } = useLanguage();
   const t = translations[lang].footer;
+  const llmsTitle = translations[lang].nav.llmsTitle;
 
   return (
     <footer className="mt-16 border-t border-[var(--border)] bg-[var(--surface)]/60">
@@ -44,6 +45,9 @@ export default function Footer() {
           </a>
           <a
             href="/llms.txt"
+            target="_blank"
+            rel="noreferrer"
+            title={llmsTitle}
             className="rounded px-1 py-0.5 font-mono transition-colors hover:text-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
           >
             {t.llmsTxt}
