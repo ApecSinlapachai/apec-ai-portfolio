@@ -47,6 +47,7 @@ export default function Navbar() {
     { href: "/", label: t.nav.overview },
     { href: "/demos/rag-copilot", label: t.nav.ragDemo },
     { href: "/demos/agent-ops", label: t.nav.agentOpsDemo },
+    { href: "/demos/screen-to-sop", label: t.nav.sopDemo },
   ];
 
   return (
@@ -60,7 +61,7 @@ export default function Navbar() {
           <span className="truncate text-[13px] font-semibold sm:text-base">
             {t.nav.brandName}
           </span>
-          <span className="hidden shrink-0 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--accent-emerald)] md:inline-flex">
+          <span className="hidden shrink-0 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--accent-emerald)] xl:inline-flex">
             {t.nav.roleBadge}
           </span>
         </Link>
@@ -110,7 +111,7 @@ export default function Navbar() {
             target="_blank"
             rel="noreferrer"
             title={t.nav.llmsTitle}
-            className="hidden items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 font-mono text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] lg:inline-flex"
+            className="hidden items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 font-mono text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] xl:inline-flex"
           >
             <Layers className="h-3.5 w-3.5" aria-hidden="true" />
             <span>llms.txt</span>
@@ -127,7 +128,7 @@ export default function Navbar() {
       {/* Mobile navigation strip (zero horizontal overflow on narrow viewports) */}
       <nav
         aria-label={t.nav.mobileNavAria}
-        className="flex items-center justify-around gap-1 border-t border-[var(--border)]/80 px-2 py-1.5 sm:hidden"
+        className="flex items-center justify-around gap-0.5 border-t border-[var(--border)]/80 px-1.5 py-1.5 sm:hidden"
       >
         {navItems.map((item) => {
           const active =
@@ -139,7 +140,7 @@ export default function Navbar() {
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+              className={`whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
                 active
                   ? "bg-[var(--surface-elevated)] text-[var(--accent)]"
                   : "text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--foreground)]"

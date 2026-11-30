@@ -90,6 +90,16 @@ export default function HomeView({ profile, projects }: HomeViewProps) {
                 />
                 <span>{t.agentOpsDemoCta}</span>
               </Link>
+              <Link
+                href="/demos/screen-to-sop"
+                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--background)] px-3.5 py-2.5 text-sm font-medium text-[var(--foreground)] transition-colors hover:border-[var(--accent-violet)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-violet)]"
+              >
+                <Play
+                  className="h-3.5 w-3.5 text-[var(--accent-violet)]"
+                  aria-hidden="true"
+                />
+                <span>{t.sopDemoCta}</span>
+              </Link>
               <a
                 href={profile.githubUrl}
                 target="_blank"
@@ -175,7 +185,7 @@ export default function HomeView({ profile, projects }: HomeViewProps) {
           </span>
         </div>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {featured.map((project) => (
             <article
               key={project.slug}

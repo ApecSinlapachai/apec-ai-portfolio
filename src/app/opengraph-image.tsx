@@ -8,9 +8,9 @@ export const contentType = "image/png";
 
 const PROOF_BADGES = [
   { label: "25/25 RAG Eval", dot: "#10b981" },
-  { label: "0.00 PDPA Leak", dot: "#10b981" },
   { label: "62.78% Cost Cut", dot: "#38bdf8" },
-  { label: "Live Cloud Demos", dot: "#38bdf8" },
+  { label: "12/12 SOP Eval", dot: "#a78bfa" },
+  { label: "3 Live AI Demos", dot: "#10b981" },
 ] as const;
 
 export default function OpenGraphImage() {
@@ -158,7 +158,7 @@ export default function OpenGraphImage() {
               marginTop: "6px",
             }}
           >
-            Production Hybrid RAG · Stateful LangGraph Agents · Zero-Cold-Start Copilot
+            Production Hybrid RAG · Stateful LangGraph Agents · Multimodal Screen-to-SOP
           </div>
         </div>
 

@@ -26,7 +26,7 @@ export interface DemoTelemetryChip {
   id: string;
   label: string;
   icon: "shield" | "cpu" | "database" | "tag";
-  tone?: "indigo" | "sky" | "cyan" | "emerald" | "neutral";
+  tone?: "indigo" | "sky" | "cyan" | "emerald" | "violet" | "neutral";
 }
 
 interface DemoHealthBannerProps {
@@ -34,7 +34,7 @@ interface DemoHealthBannerProps {
   statusDetail?: string;
   chips?: DemoTelemetryChip[];
   endpoint: string;
-  accent: "indigo" | "cyan";
+  accent: "indigo" | "cyan" | "violet";
   loading: boolean;
   error?: string | null;
   onRetry: () => void;
@@ -53,6 +53,12 @@ const ACCENT_STYLES = {
     helpActive: "border-cyan-500/60 bg-cyan-500/10 text-cyan-300",
     endpointText: "text-cyan-300",
   },
+  violet: {
+    ring: "focus-visible:ring-violet-400",
+    hoverBorder: "hover:border-violet-500/50",
+    helpActive: "border-violet-500/60 bg-violet-500/10 text-violet-300",
+    endpointText: "text-violet-300",
+  },
 } as const;
 
 const CHIP_ICON_TONE = {
@@ -60,6 +66,7 @@ const CHIP_ICON_TONE = {
   sky: "text-sky-400",
   cyan: "text-cyan-400",
   emerald: "text-emerald-400",
+  violet: "text-violet-400",
   neutral: "text-[var(--muted)]",
 } as const;
 

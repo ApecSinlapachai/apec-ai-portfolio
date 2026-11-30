@@ -7,8 +7,10 @@
 - `/chat` — AI Portfolio Copilot (Thai / English / Code-Mixed, grounded citations)
 - `/demos/rag-copilot` — Live Interactive Demo: Enterprise RAG Ops Copilot (Hybrid pgvector + PyThaiNLP + 3-Stage $0 Guardrails + Pydantic v2 Ticket Triage)
 - `/demos/agent-ops` — Live Interactive Demo: Production AI Agent Ops (SQL-First LangGraph State Machine + PDPA PII Redaction + HITL + Retry/DLQ + Tiered Cost Routing)
+- `/demos/screen-to-sop` — Live Interactive Demo: Screen-to-SOP & Automation Generator (Client-Side Keyframe Extraction + Real-Time SSE Streaming + Secret/PDPA-to-.env Sanitizer + AST/Schema Verification)
 - `/projects/enterprise-rag-ops-copilot` — Case Study & Eval Benchmarks (47/47 pytest, 25/25 Live Prod Eval)
 - `/projects/production-ai-agent-ops` — Case Study & Cost Benchmarks (40/40 pytest, 0.00 PDPA Leak, 62.78% LLM Cost Reduction)
+- `/projects/screen-to-sop-automation` — Case Study & Eval Benchmarks (40/40 pytest, 12/12 Golden Eval, 100% Valid Script Rate, 0.00% Secret Leak)
 - `/projects/fast-lead-automation` — Deterministic Automation Case Study (85/85 Automated Offline Tests, $0/mo SaaS Cost)
 
 ## Links

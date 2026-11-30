@@ -42,11 +42,13 @@ describe("File-Driven Markdown SOT (Layer 1 & 2 Contract)", () => {
 
   it("loads all non-template projects sorted by order and exposes flagship demos and bilingual summaries", () => {
     const projects = getAllProjects();
-    expect(projects.length).toBeGreaterThanOrEqual(3);
+    expect(projects.length).toBeGreaterThanOrEqual(4);
     expect(projects[0].slug).toBe("enterprise-rag-ops-copilot");
     expect(projects[0].demoPath).toBe("/demos/rag-copilot");
     expect(projects[1].slug).toBe("production-ai-agent-ops");
     expect(projects[1].demoPath).toBe("/demos/agent-ops");
+    expect(projects[2].slug).toBe("screen-to-sop-automation");
+    expect(projects[2].demoPath).toBe("/demos/screen-to-sop");
 
     for (const project of projects) {
       expect(project.summary.en.trim().length).toBeGreaterThan(0);
@@ -59,6 +61,7 @@ describe("File-Driven Markdown SOT (Layer 1 & 2 Contract)", () => {
 
     const redundantBenchmarks = [
       "25/25",
+      "12/12",
       "767 ms",
       "47/47",
       "62.78%",
@@ -67,7 +70,11 @@ describe("File-Driven Markdown SOT (Layer 1 & 2 Contract)", () => {
       "85/85",
       "$0",
     ];
-    for (const flagshipSlug of ["enterprise-rag-ops-copilot", "production-ai-agent-ops"]) {
+    for (const flagshipSlug of [
+      "enterprise-rag-ops-copilot",
+      "production-ai-agent-ops",
+      "screen-to-sop-automation",
+    ]) {
       const flagship = projects.find((p) => p.slug === flagshipSlug);
       expect(flagship).toBeDefined();
       for (const token of redundantBenchmarks) {
@@ -92,6 +99,7 @@ describe("File-Driven Markdown SOT (Layer 1 & 2 Contract)", () => {
     expect(chunks.some((c) => c.scope === "profile")).toBe(true);
     expect(chunks.some((c) => c.scope === "enterprise-rag-ops-copilot")).toBe(true);
     expect(chunks.some((c) => c.scope === "production-ai-agent-ops")).toBe(true);
+    expect(chunks.some((c) => c.scope === "screen-to-sop-automation")).toBe(true);
     expect(chunks.some((c) => c.scope === "til")).toBe(true);
 
     const profileChunk = chunks.find((c) => c.scope === "profile");
@@ -265,6 +273,16 @@ describe("AI Copilot 3-Stage $0 Guardrails & Bilingual Retrieval", () => {
     expect(detectPrivateOutOfScope("How does Project #2 redact Thai National ID and bank account numbers?")).toBe(false);
     expect(detectPrivateOutOfScope("Project #2 ปิดบังเลขบัตรประชาชน เลขบัญชี และเบอร์โทรยังไง?")).toBe(false);
     expect(detectPrivateOutOfScope("Does the demo require a password to log in?")).toBe(false);
+    expect(
+      detectPrivateOutOfScope(
+        "How does Screen-to-SOP sanitize passwords, API tokens, and emails into .env?"
+      )
+    ).toBe(false);
+    expect(
+      detectPrivateOutOfScope(
+        "โปรเจกต์ #3 (Screen-to-SOP) แยกรหัสผ่านและอีเมลเข้า .env ยังไง?"
+      )
+    ).toBe(false);
   });
 
   it("blocks off-topic EN/TH queries with zero/low retrieval evidence (C1)", () => {
@@ -295,6 +313,10 @@ describe("AI Copilot 3-Stage $0 Guardrails & Bilingual Retrieval", () => {
     const thaiCostHits = retrieveChunks("โปรเจกต์ 2 ลดต้นทุนยังไงและกันข้อมูลส่วนตัว PDPA ยังไง", chunks, "all");
     expect(thaiCostHits.length).toBeGreaterThan(0);
     expect(thaiCostHits.some((h) => h.chunk.scope === "production-ai-agent-ops")).toBe(true);
+
+    const thaiSopHits = retrieveChunks("โปรเจกต์ 3 อัดหน้าจอสร้าง SOP และสคริปต์ Playwright ยังไง", chunks, "all");
+    expect(thaiSopHits.length).toBeGreaterThan(0);
+    expect(thaiSopHits.some((h) => h.chunk.scope === "screen-to-sop-automation")).toBe(true);
 
     const compareHits = retrieveChunks("Compare Project #1 vs Project #2 architecture", chunks, "all");
     expect(compareHits.some((h) => h.chunk.scope === "enterprise-rag-ops-copilot")).toBe(true);

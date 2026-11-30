@@ -39,6 +39,7 @@ export interface TranslationDictionary {
     overview: string;
     ragDemo: string;
     agentOpsDemo: string;
+    sopDemo: string;
     askAi: string;
     llmsTitle: string;
     primaryNavAria: string;
@@ -90,6 +91,7 @@ export interface TranslationDictionary {
     chatCta: string;
     ragDemoCta: string;
     agentOpsDemoCta: string;
+    sopDemoCta: string;
     githubCta: string;
     telemetryHeader: string;
     ciVerified: string;
@@ -181,6 +183,54 @@ export interface TranslationDictionary {
     retry: string;
     backHome: string;
   };
+  screenToSop: {
+    badge: string;
+    title: string;
+    subtitle: string;
+    explainer: DemoExplainerTranslation;
+    captureTitle: string;
+    tabSamples: string;
+    tabCapture: string;
+    targetModeLabel: string;
+    modeAuto: string;
+    sampleSelectHint: string;
+    samplesEmpty: string;
+    selectedBadge: string;
+    recordScreenBtn: string;
+    stopRecordingBtn: string;
+    uploadVideoBtn: string;
+    extractingKeyframes: string;
+    screenCaptureUnsupported: string;
+    screenCaptureCancelled: string;
+    privacyFooter: string;
+    runPipelineBtn: string;
+    runningPipelineBtn: string;
+    startingStream: string;
+    pipelineTitle: string;
+    stageExtracting: string;
+    stageSanitizing: string;
+    stageComposingSop: string;
+    stageVerifyingScript: string;
+    stageComplete: string;
+    fallbackBadge: string;
+    outputTitle: string;
+    tabSopDoc: string;
+    tabFlowchart: string;
+    tabScript: string;
+    tabSecrets: string;
+    tabSteps: string;
+    hardcodedSecretsBadge: string;
+    forbiddenOpsBadge: string;
+    verifiedPassed: string;
+    verifiedWarning: string;
+    flowchartTitle: string;
+    copy: string;
+    copied: string;
+    download: string;
+    viewDiagram: string;
+    viewSource: string;
+    noSecretsDetected: string;
+  };
 }
 
 export const translations: Record<Lang, TranslationDictionary> = {
@@ -190,7 +240,8 @@ export const translations: Record<Lang, TranslationDictionary> = {
       roleBadge: "AI Engineer",
       overview: "Overview",
       ragDemo: "RAG Demo",
-      agentOpsDemo: "Agent Ops Demo",
+      agentOpsDemo: "Agent Ops",
+      sopDemo: "Screen-to-SOP",
       askAi: "Ask AI",
       llmsTitle: "Machine-readable llms.txt for AI Agents",
       primaryNavAria: "Primary navigation",
@@ -245,29 +296,30 @@ export const translations: Record<Lang, TranslationDictionary> = {
       chatCta: "Chat with AI Copilot",
       ragDemoCta: "RAG Demo",
       agentOpsDemoCta: "Agent Ops Demo",
+      sopDemoCta: "Screen-to-SOP Demo",
       githubCta: "GitHub",
       telemetryHeader: "verified-telemetry.sot",
       ciVerified: "CI Verified",
       heroMetrics: [
-        {
-          label: "Live Production AI Systems",
-          value: "2 Flagships",
-          detail: "Same-Origin Proxy",
-        },
         {
           label: "RAG Golden Eval (Live)",
           value: "25 / 25",
           detail: "100% Pass Gate",
         },
         {
-          label: "Tiered LLM Cost Reduction",
+          label: "Tiered LLM Cost Cut",
           value: "62.78%",
-          detail: "Verified Savings",
+          detail: "Agent Ops Verified",
         },
         {
-          label: "PDPA PII Leak Rate",
-          value: "0.00",
-          detail: "32 / 32 Redacted",
+          label: "PDPA & Secret Leak Rate",
+          value: "0.00%",
+          detail: "32 PII + .env Sanitized",
+        },
+        {
+          label: "SOP Script Eval Gate",
+          value: "12 / 12",
+          detail: "100% AST Verified",
         },
       ],
       copilotBarTitle:
@@ -275,9 +327,9 @@ export const translations: Record<Lang, TranslationDictionary> = {
       copilotBarHint: "Select a prompt to pre-fill input",
       quickPrompts: [
         {
-          label: "Compare Project #1 (RAG) vs Project #2 (Agent Ops)",
+          label: "Compare all 3 flagship AI systems",
           scope: "all",
-          q: "Compare Apec's Enterprise RAG Ops Copilot vs Production AI Agent Ops architecture and verified metrics.",
+          q: "Compare Apec's 3 flagship systems: Enterprise RAG Ops Copilot, Production AI Agent Ops, and Screen-to-SOP Generator.",
         },
         {
           label: "How does $0 anti-hallucination guardrail work?",
@@ -290,9 +342,9 @@ export const translations: Record<Lang, TranslationDictionary> = {
           q: "How does Project #2 enforce 0.00 PDPA leak rate and 62.78% LLM cost reduction?",
         },
         {
-          label: "Summarize NOC 21232 / AI Engineer readiness",
-          scope: "profile",
-          q: "Summarize Apec Sinlapachai's technical readiness for AI / AI Automation Engineer roles.",
+          label: "How does Screen-to-SOP sanitize secrets & verify scripts?",
+          scope: "screen-to-sop-automation",
+          q: "How does Project #3 (Screen-to-SOP) sanitize passwords/API tokens into .env and verify generated scripts?",
         },
       ],
       flagshipTitle: "Flagship Production AI Systems",
@@ -457,6 +509,76 @@ export const translations: Record<Lang, TranslationDictionary> = {
       retry: "Try Again",
       backHome: "Back to Overview",
     },
+    screenToSop: {
+      badge: "PROJECT #3 · MULTIMODAL SOP & CODE GENERATION",
+      title: "Screen-to-SOP & Automation Generator",
+      subtitle:
+        "Extract browser keyframes client-side, stream live SSE pipeline progress, sanitize credentials/PDPA into .env, and output verified Playwright Python or n8n JSON scripts.",
+      explainer: {
+        badge: "Project Overview (Plain-Language Guide)",
+        title:
+          "How this system turns repetitive screen workflows into safe SOPs and verified automation scripts",
+        showLabel: "Show guide",
+        hideLabel: "Hide guide",
+        whoTitle: "Who it's for",
+        whoBody:
+          "Operations, QA, and automation teams who need clear Standard Operating Procedures and runnable browser or webhook scripts from real workflows.",
+        problemTitle: "The real-world problem",
+        problemBody:
+          "Writing SOPs by hand takes hours, while naive AI video-to-code tools upload huge files, leak passwords or customer emails into code, and emit broken scripts.",
+        solutionTitle: "How this system solves it",
+        solutionBody:
+          "Extracts lightweight keyframes in the browser, streams 4 live SSE stages, moves sensitive fields to .env variables, and runs AST/schema verification with self-repair.",
+        tryGuide:
+          "How to try: Select one of the 3 synthetic sample workflows below (or upload a short clip), pick Auto / Playwright Python / n8n JSON, then click Run Pipeline.",
+      },
+      captureTitle: "Workflow Source & Target Mode",
+      tabSamples: "Synthetic Samples",
+      tabCapture: "Record & Upload",
+      targetModeLabel: "Target",
+      modeAuto: "Auto",
+      sampleSelectHint:
+        "Click a synthetic sample card to select it, then press Run Pipeline below (zero accidental API calls).",
+      samplesEmpty:
+        "Waiting for backend samples via /api/proxy/sop/api/v1/samples (or backend is waking from cold start).",
+      selectedBadge: "Selected",
+      recordScreenBtn: "Record Screen",
+      stopRecordingBtn: "Stop Recording",
+      uploadVideoBtn: "Upload MP4 / WebM",
+      extractingKeyframes: "Extracting visual keyframes in browser...",
+      screenCaptureUnsupported:
+        "Screen recording is not supported in this browser. Upload an MP4/WebM clip instead.",
+      screenCaptureCancelled: "Screen capture was cancelled.",
+      privacyFooter:
+        "100% synthetic PDPA-safe samples · Zero direct *.onrender.com calls",
+      runPipelineBtn: "Run Pipeline",
+      runningPipelineBtn: "Streaming SSE...",
+      startingStream: "Connecting to /api/proxy/sop/api/v1/analyze/stream...",
+      pipelineTitle: "4-Stage SSE Pipeline Progress",
+      stageExtracting: "1. Extracting",
+      stageSanitizing: "2. Sanitizing PII",
+      stageComposingSop: "3. Composing SOP",
+      stageVerifyingScript: "4. Verifying Script",
+      stageComplete: "Complete",
+      fallbackBadge: "Deterministic Fallback",
+      outputTitle: "Generated SOP & Verified Script",
+      tabSopDoc: "SOP Document",
+      tabFlowchart: "Flowchart",
+      tabScript: "Automation Script",
+      tabSecrets: "Secrets & .env",
+      tabSteps: "Steps",
+      hardcodedSecretsBadge: "hardcoded secrets",
+      forbiddenOpsBadge: "forbidden ops",
+      verifiedPassed: "AST / Schema Verified",
+      verifiedWarning: "Needs Review",
+      flowchartTitle: "Workflow Flowchart (Native Parser)",
+      copy: "Copy",
+      copied: "Copied",
+      download: "Download",
+      viewDiagram: "View diagram",
+      viewSource: "View source",
+      noSecretsDetected: "No sensitive fields detected in this workflow.",
+    },
   },
   th: {
     nav: {
@@ -464,7 +586,8 @@ export const translations: Record<Lang, TranslationDictionary> = {
       roleBadge: "วิศวกร AI",
       overview: "ภาพรวม",
       ragDemo: "เดโม RAG",
-      agentOpsDemo: "เดโม Agent Ops",
+      agentOpsDemo: "Agent Ops",
+      sopDemo: "Screen-to-SOP",
       askAi: "ถาม AI",
       llmsTitle: "ไฟล์ llms.txt สำหรับ AI Agent",
       primaryNavAria: "เมนูนำทางหลัก",
@@ -519,15 +642,11 @@ export const translations: Record<Lang, TranslationDictionary> = {
       chatCta: "คุยกับ AI Copilot",
       ragDemoCta: "เดโม RAG",
       agentOpsDemoCta: "เดโม Agent Ops",
+      sopDemoCta: "เดโม Screen-to-SOP",
       githubCta: "GitHub",
       telemetryHeader: "verified-telemetry.sot",
       ciVerified: "ผ่านการตรวจ CI แล้ว",
       heroMetrics: [
-        {
-          label: "ระบบ AI Production ที่รันจริง",
-          value: "2 Flagships",
-          detail: "พร็อกซีโดเมนเดียวกัน",
-        },
         {
           label: "ผลประเมิน RAG (Live Eval)",
           value: "25 / 25",
@@ -539,9 +658,14 @@ export const translations: Record<Lang, TranslationDictionary> = {
           detail: "ประหยัดที่ตรวจสอบแล้ว",
         },
         {
-          label: "อัตราข้อมูลส่วนบุคคล PDPA รั่วไหล",
-          value: "0.00",
-          detail: "ปกปิดครบ 32 / 32 จุด",
+          label: "อัตราข้อมูลลับ & PDPA รั่วไหล",
+          value: "0.00%",
+          detail: "ปกปิด 32 PII + .env",
+        },
+        {
+          label: "ผลประเมินสคริปต์ SOP",
+          value: "12 / 12",
+          detail: "ผ่านตรวจ AST 100%",
         },
       ],
       copilotBarTitle:
@@ -549,9 +673,9 @@ export const translations: Record<Lang, TranslationDictionary> = {
       copilotBarHint: "เลือกคำถามเพื่อเติมลงในช่องพิมพ์อัตโนมัติ",
       quickPrompts: [
         {
-          label: "เปรียบเทียบโปรเจกต์ #1 (RAG) กับ #2 (Agent Ops)",
+          label: "เปรียบเทียบทั้ง 3 โปรเจกต์หลัก (RAG · Agent · SOP)",
           scope: "all",
-          q: "เปรียบเทียบสถาปัตยกรรมและตัวเลขวัดผลจริงของโปรเจกต์ #1 Enterprise RAG Ops Copilot กับโปรเจกต์ #2 Production AI Agent Ops",
+          q: "เปรียบเทียบสถาปัตยกรรมและตัวเลขวัดผลจริงของทั้ง 3 โปรเจกต์หลัก ได้แก่ Enterprise RAG Ops Copilot, Production AI Agent Ops และ Screen-to-SOP Generator",
         },
         {
           label: "Guardrail กันข้อมูลมั่วต้นทุน $0 ทำงานอย่างไร?",
@@ -564,9 +688,9 @@ export const translations: Record<Lang, TranslationDictionary> = {
           q: "โปรเจกต์ #2 คุมอัตราข้อมูล PDPA รั่วไหลเป็น 0.00 และลดต้นทุน LLM ได้ 62.78% อย่างไร?",
         },
         {
-          label: "สรุปความพร้อมสายงาน AI / AI Automation Engineer",
-          scope: "profile",
-          q: "สรุปความพร้อมด้านเทคนิคของ Apec Sinlapachai สำหรับตำแหน่ง AI และ AI Automation Engineer",
+          label: "Screen-to-SOP แยกความลับเข้า .env และตรวจโค้ดยังไง?",
+          scope: "screen-to-sop-automation",
+          q: "โปรเจกต์ #3 (Screen-to-SOP) แยกรหัสผ่าน/API token เข้า .env และตรวจสอบสคริปต์อัตโนมัติอย่างไร?",
         },
       ],
       flagshipTitle: "ระบบ AI Production หลัก (Flagship Systems)",
@@ -727,6 +851,76 @@ export const translations: Record<Lang, TranslationDictionary> = {
         "เกิดข้อผิดพลาดที่ไม่คาดคิดระหว่างการแสดงผลหน้านี้ สามารถกดลองใหม่หรือกลับไปหน้าหลักได้ครับ",
       retry: "ลองใหม่อีกครั้ง",
       backHome: "กลับหน้าหลัก",
+    },
+    screenToSop: {
+      badge: "โปรเจกต์ #3 · MULTIMODAL SOP & CODE GENERATION",
+      title: "Screen-to-SOP & Automation Generator",
+      subtitle:
+        "ดึงเฟรมภาพสำคัญฝั่งเบราว์เซอร์ สตรีมสถานะ SSE แบบเรียลไทม์ แยกข้อมูลลับ/PDPA เข้า .env และสร้างสคริปต์ Playwright Python หรือ n8n JSON ที่ผ่านการตรวจสอบแล้ว",
+      explainer: {
+        badge: "ภาพรวมโปรเจกต์ (คำอธิบายเข้าใจง่าย)",
+        title:
+          "ระบบนี้เปลี่ยนวิดีโอการทำงานหน้าจอให้เป็นคู่มือ SOP และสคริปต์อัตโนมัติที่ปลอดภัยได้อย่างไร",
+        showLabel: "แสดงคำอธิบาย",
+        hideLabel: "ซ่อนคำอธิบาย",
+        whoTitle: "เหมาะสำหรับใคร",
+        whoBody:
+          "ทีมปฏิบัติการ ทีม QA และทีม Automation ที่ต้องการคู่มือ SOP ที่ชัดเจนพร้อมสคริปต์รันงานจริงจากหน้าจอการทำงาน",
+        problemTitle: "ปัญหาที่พบจริง",
+        problemBody:
+          "การเขียน SOP เองใช้เวลานาน ส่วนเครื่องมือ AI ทั่วไปมักอัปโหลดวิดีโอขนาดใหญ่ หลุดรหัสผ่านหรืออีเมลลงในโค้ด และสร้างสคริปต์ที่รันไม่ผ่าน",
+        solutionTitle: "วิธีที่ระบบนี้แก้ปัญหา",
+        solutionBody:
+          "ดึงเฟรมภาพสำคัญในเบราว์เซอร์ สตรีมสถานะ 4 ขั้นตอนผ่าน SSE แยกข้อมูลลับเข้าตัวแปร .env และตรวจ AST/Schema พร้อมระบบซ่อมโค้ดอัตโนมัติ",
+        tryGuide:
+          "วิธีลองใช้งาน: เลือกเวิร์กโฟลว์ตัวอย่างด้านล่าง (หรืออัปโหลดคลิปสั้น) เลือกโหมด Auto / Playwright Python / n8n JSON แล้วกดปุ่ม Run Pipeline",
+      },
+      captureTitle: "แหล่งข้อมูลเวิร์กโฟลว์และโหมดเป้าหมาย",
+      tabSamples: "ตัวอย่างสังเคราะห์",
+      tabCapture: "อัดหน้าจอ / อัปโหลด",
+      targetModeLabel: "เป้าหมาย",
+      modeAuto: "อัตโนมัติ",
+      sampleSelectHint:
+        "คลิกการ์ดตัวอย่างเพื่อเลือกก่อน แล้วกดปุ่ม Run Pipeline ด้านล่าง (ไม่ยิง API อัตโนมัติ)",
+      samplesEmpty:
+        "กำลังรอรายการตัวอย่างจาก /api/proxy/sop/api/v1/samples (หรือเซิร์ฟเวอร์กำลังตื่นจากโหมดพัก)",
+      selectedBadge: "เลือกแล้ว",
+      recordScreenBtn: "อัดหน้าจอ",
+      stopRecordingBtn: "หยุดอัดหน้าจอ",
+      uploadVideoBtn: "อัปโหลด MP4 / WebM",
+      extractingKeyframes: "กำลังดึงเฟรมภาพสำคัญในเบราว์เซอร์...",
+      screenCaptureUnsupported:
+        "เบราว์เซอร์นี้ไม่รองรับการอัดหน้าจอ กรุณาอัปโหลดไฟล์ MP4/WebM แทน",
+      screenCaptureCancelled: "ยกเลิกการอัดหน้าจอแล้ว",
+      privacyFooter:
+        "ข้อมูลตัวอย่างสังเคราะห์ปลอดภัยตาม PDPA 100% · ไม่มีการเรียก *.onrender.com โดยตรง",
+      runPipelineBtn: "Run Pipeline",
+      runningPipelineBtn: "กำลังสตรีม SSE...",
+      startingStream: "กำลังเชื่อมต่อ /api/proxy/sop/api/v1/analyze/stream...",
+      pipelineTitle: "สถานะไปป์ไลน์ SSE 4 ขั้นตอน",
+      stageExtracting: "1. ดึงขั้นตอน",
+      stageSanitizing: "2. คัดกรอง PII",
+      stageComposingSop: "3. สร้างคู่มือ SOP",
+      stageVerifyingScript: "4. ตรวจสคริปต์",
+      stageComplete: "เสร็จสมบูรณ์",
+      fallbackBadge: "โหมดสำรองแบบ Deterministic",
+      outputTitle: "ผลลัพธ์ SOP และสคริปต์ที่ผ่านการตรวจสอบ",
+      tabSopDoc: "เอกสาร SOP",
+      tabFlowchart: "ผังงาน (Flowchart)",
+      tabScript: "สคริปต์อัตโนมัติ",
+      tabSecrets: "ความลับ & .env",
+      tabSteps: "ขั้นตอนทั้งหมด",
+      hardcodedSecretsBadge: "ความลับในโค้ด",
+      forbiddenOpsBadge: "คำสั่งต้องห้าม",
+      verifiedPassed: "ผ่านการตรวจ AST / Schema",
+      verifiedWarning: "ควรตรวจสอบเพิ่มเติม",
+      flowchartTitle: "ผังงานเวิร์กโฟลว์ (Native Parser)",
+      copy: "คัดลอก",
+      copied: "คัดลอกแล้ว",
+      download: "ดาวน์โหลด",
+      viewDiagram: "ดูผังภาพ",
+      viewSource: "ดูโค้ด Mermaid",
+      noSecretsDetected: "ไม่พบข้อมูลลับหรือข้อมูลส่วนบุคคลในเวิร์กโฟลว์นี้",
     },
   },
 };

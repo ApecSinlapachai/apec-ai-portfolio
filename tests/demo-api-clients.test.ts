@@ -16,6 +16,12 @@ import {
   getRunDetail,
   replayDlqJob,
 } from "@/lib/demos/agent/api";
+import {
+  API_PROXY_PREFIX as SOP_PROXY_PREFIX,
+  extractErrorDetail as extractSopErrorDetail,
+  parseSseBlock,
+  streamAnalyzeWorkflow,
+} from "@/lib/demos/sop/api";
 
 function makeJsonResponse(
   body: unknown,
@@ -309,5 +315,90 @@ describe("Demo API Clients Resilience & Error Normalization", () => {
     await abortExpectation;
 
     expect(DEFAULT_TIMEOUT_MS).toBeGreaterThan(HEALTH_TIMEOUT_MS);
+  });
+
+  it("enforces same-origin /api/proxy/sop prefix, formats FastAPI 422 errors, and parses SSE progress/complete/error events", async () => {
+    expect(SOP_PROXY_PREFIX).toBe("/api/proxy/sop");
+    expect(SOP_PROXY_PREFIX).not.toContain("onrender.com");
+
+    expect(
+      extractSopErrorDetail(
+        {
+          detail: [
+            { loc: ["body", "keyframes"], msg: "List should have at least 1 item" },
+          ],
+        },
+        "Fallback",
+      ),
+    ).toBe("body.keyframes: List should have at least 1 item");
+
+    const progressEvent = parseSseBlock(
+      'event: progress\ndata: {"stage":"sanitizing","message":"Redacting PII"}',
+    );
+    expect(progressEvent).toMatchObject({
+      event: "progress",
+      stage: "sanitizing",
+      message: "Redacting PII",
+    });
+
+    const ssePayload = [
+      'event: progress\ndata: {"stage":"extracting","message":"Extracting steps"}\n\n',
+      'event: complete\ndata: {"stage":"complete","message":"Done","payload":{"model_used":"gemini-2.5-flash-lite","used_fallback":false,"fallback_reason":null}}\n\n',
+    ].join("");
+
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode(ssePayload));
+        controller.close();
+      },
+    });
+
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response(stream, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      }),
+    );
+    globalThis.fetch = fetchMock;
+
+    const stages: string[] = [];
+    let completedModel = "";
+    const artifact = await streamAnalyzeWorkflow(
+      { sample_id: "sample-1" },
+      {
+        onProgress: (ev) => stages.push(ev.stage),
+        onComplete: (res) => {
+          completedModel = res.model_used;
+        },
+      },
+    );
+
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/proxy/sop/api/v1/analyze/stream");
+    expect(stages).toEqual(["extracting", "complete"]);
+    expect(completedModel).toBe("gemini-2.5-flash-lite");
+    expect(artifact.model_used).toBe("gemini-2.5-flash-lite");
+
+    const errorStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode('event: error\ndata: {"detail":"Upstream quota exceeded"}\n\n'),
+        );
+        controller.close();
+      },
+    });
+    fetchMock.mockResolvedValueOnce(
+      new Response(errorStream, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      }),
+    );
+
+    await expect(
+      streamAnalyzeWorkflow(
+        { sample_id: "sample-1" },
+        { onProgress: () => {}, onComplete: () => {} },
+      ),
+    ).rejects.toThrow("Upstream quota exceeded");
   });
 });

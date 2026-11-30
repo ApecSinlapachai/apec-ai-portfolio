@@ -7,14 +7,14 @@ export interface DemoTabItem<T extends string = string> {
   label: string;
   icon: ReactNode;
   badge?: number;
-  badgeTone?: "amber" | "rose" | "indigo" | "cyan";
+  badgeTone?: "amber" | "rose" | "indigo" | "cyan" | "violet";
 }
 
 interface DemoTabBarProps<T extends string = string> {
   tabs: DemoTabItem<T>[];
   activeTab: T;
   onChange: (tabId: T) => void;
-  accent: "indigo" | "cyan";
+  accent: "indigo" | "cyan" | "violet";
   ariaLabel?: string;
   idPrefix?: string;
 }
@@ -28,6 +28,10 @@ const ACCENT_CLASSES = {
     active: "border-cyan-500 text-cyan-300",
     ring: "focus-visible:ring-cyan-400",
   },
+  violet: {
+    active: "border-violet-500 text-violet-300",
+    ring: "focus-visible:ring-violet-400",
+  },
 } as const;
 
 const BADGE_TONE_CLASSES = {
@@ -35,6 +39,7 @@ const BADGE_TONE_CLASSES = {
   rose: "border-rose-500/40 bg-rose-500/15 text-rose-300",
   indigo: "border-indigo-500/40 bg-indigo-500/15 text-indigo-300",
   cyan: "border-cyan-500/40 bg-cyan-500/15 text-cyan-300",
+  violet: "border-violet-500/40 bg-violet-500/15 text-violet-300",
 } as const;
 
 export function DemoTabBar<T extends string = string>({

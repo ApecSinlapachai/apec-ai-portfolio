@@ -30,13 +30,14 @@ const PERSONAL_TARGET_PATTERNS: RegExp[] = [
 ];
 
 const TECHNICAL_PII_CONTEXT_PATTERN =
-  /(\b(redact|redaction|mask|masking|pdpa|pii|project|demo|regex|middleware|sanitiz\w*|anonymiz\w*|pipeline|guardrail\w*|architecture|log\s*in|login|auth_mode|token|sandbox)\b|ปิดบัง|ระบบ|ป้องกัน|ตรวจจับ|ซ่อนข้อมูล|หน้ากาก|ล็อกอิน|เข้าสู่ระบบ)/i;
+  /(\b(redact|redaction|mask|masking|pdpa|pii|project|demo|regex|middleware|sanitiz\w*|anonymiz\w*|pipeline|guardrail\w*|architecture|log\s*in|login|auth_mode|token|sandbox|env_var|secret|playwright|sop)\b|\.env|ปิดบัง|ระบบ|ป้องกัน|ตรวจจับ|ซ่อนข้อมูล|หน้ากาก|ล็อกอิน|เข้าสู่ระบบ)/i;
 
 const THAI_SYNONYM_MAP: Array<[RegExp, string[]]> = [
-  [/เปรียบเทียบ|ต่างกันยังไง|เทียบ/i, ["compare", "enterprise-rag-ops-copilot", "production-ai-agent-ops", "architecture", "benchmark"]],
+  [/เปรียบเทียบ|ต่างกันยังไง|เทียบ/i, ["compare", "enterprise-rag-ops-copilot", "production-ai-agent-ops", "screen-to-sop-automation", "architecture", "benchmark"]],
   [/โปรเจกต์\s*#?\s*1|โปรเจค\s*#?\s*1|ชิ้นที่\s*1|project\s*#?\s*1|\brag\b/i, ["enterprise-rag-ops-copilot", "rag", "pgvector", "pythainlp", "hybrid", "triage"]],
   [/โปรเจกต์\s*#?\s*2|โปรเจค\s*#?\s*2|ชิ้นที่\s*2|project\s*#?\s*2|agent|เอเจนต์/i, ["production-ai-agent-ops", "langgraph", "agent", "hitl", "dlq", "pdpa", "n8n"]],
-  [/โปรเจกต์\s*#?\s*3|โปรเจค\s*#?\s*3|project\s*#?\s*3|fast-?lead|ไลน์|\bline\b/i, ["fast-lead-automation", "deterministic", "line", "apps", "script"]],
+  [/โปรเจกต์\s*#?\s*3|โปรเจค\s*#?\s*3|ชิ้นที่\s*3|project\s*#?\s*3|screen-?to-?sop|\bsop\b|playwright|อัดหน้าจอ|วิดีโอ|keyframe|mermaid/i, ["screen-to-sop-automation", "sop", "playwright", "keyframe", "sse", "mermaid", "sanitizer", "ast"]],
+  [/โปรเจกต์\s*#?\s*4|โปรเจค\s*#?\s*4|ชิ้นที่\s*4|project\s*#?\s*4|fast-?lead|ไลน์|\bline\b/i, ["fast-lead-automation", "deterministic", "line", "apps", "script"]],
   [/ต้นทุน|ประหยัด|ค่าใช้จ่าย|ราคา|งบ/i, ["cost", "62.78%", "tiered", "routing", "fallback", "$0"]],
   [/มั่ว|หลอน|ปฏิเสธ|กันมั่ว|ความแม่นยำ|eval|วัดผล/i, ["hallucination", "refusal", "guardrails", "25", "eval", "citation", "accuracy"]],
   [/ข้อมูลส่วนตัว|ความเป็นส่วนตัว|pdpa|pii/i, ["pdpa", "pii", "redaction", "0.00", "masked"]],
@@ -219,35 +220,30 @@ export function retrieveChunks(
   // If comparison query across all projects, ensure at least 1 chunk from each flagship project when matched
   if (isComparison && scope === "all") {
     const top = scored.slice(0, topK);
-    const hasP1 = top.some((item) => item.chunk.scope === "enterprise-rag-ops-copilot");
-    const hasP2 = top.some((item) => item.chunk.scope === "production-ai-agent-ops");
+    const flagshipScopes = [
+      "enterprise-rag-ops-copilot",
+      "production-ai-agent-ops",
+      "screen-to-sop-automation",
+    ];
+    const protectedScopes = new Set<string>();
 
-    if (!hasP1) {
-      const p1 = scored.find((item) => item.chunk.scope === "enterprise-rag-ops-copilot");
-      if (p1) {
-        if (top.length < topK) {
-          top.push(p1);
-        } else if (top.length >= 2) {
-          top[top.length - 1] = p1;
-        }
+    for (const flagshipScope of flagshipScopes) {
+      if (top.some((item) => item.chunk.scope === flagshipScope)) {
+        protectedScopes.add(flagshipScope);
+        continue;
       }
-    }
+      const candidate = scored.find((item) => item.chunk.scope === flagshipScope);
+      if (!candidate) continue;
 
-    if (!hasP2) {
-      const p2 = scored.find((item) => item.chunk.scope === "production-ai-agent-ops");
-      if (p2) {
-        if (top.length < topK && !top.some((item) => item.chunk.id === p2.chunk.id)) {
-          top.push(p2);
-        } else if (top.length >= 2) {
-          const replaceIdx =
-            top[top.length - 1]?.chunk.scope === "enterprise-rag-ops-copilot"
-              ? top.length - 2
-              : top.length - 1;
-          if (
-            replaceIdx >= 0 &&
-            top[replaceIdx].chunk.scope !== "enterprise-rag-ops-copilot"
-          ) {
-            top[replaceIdx] = p2;
+      if (top.length < topK && !top.some((item) => item.chunk.id === candidate.chunk.id)) {
+        top.push(candidate);
+        protectedScopes.add(flagshipScope);
+      } else if (top.length >= 2) {
+        for (let idx = top.length - 1; idx >= 0; idx -= 1) {
+          if (!protectedScopes.has(top[idx].chunk.scope)) {
+            top[idx] = candidate;
+            protectedScopes.add(flagshipScope);
+            break;
           }
         }
       }

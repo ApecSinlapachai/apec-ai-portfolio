@@ -15,7 +15,7 @@ import type { DemoExplainerTranslation } from "@/lib/i18n/translations";
 
 interface DemoProjectExplainerProps {
   explainer: DemoExplainerTranslation;
-  accent?: "indigo" | "emerald";
+  accent?: "indigo" | "emerald" | "violet";
 }
 
 const ACCENT_TOKENS = {
@@ -30,6 +30,12 @@ const ACCENT_TOKENS = {
     ring: "focus-visible:ring-[var(--accent-emerald)]",
     hoverBorder: "hover:border-[var(--accent-emerald)]",
     leftBorder: "border-l-[var(--accent-emerald)]",
+  },
+  violet: {
+    text: "text-[var(--accent-violet)]",
+    ring: "focus-visible:ring-[var(--accent-violet)]",
+    hoverBorder: "hover:border-[var(--accent-violet)]",
+    leftBorder: "border-l-[var(--accent-violet)]",
   },
 } as const;
 

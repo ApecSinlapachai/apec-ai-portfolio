@@ -12,6 +12,7 @@
   --accent-hover: #7dd3fc;
   --accent-fg: #030712;
   --accent-emerald: #10b981;
+  --accent-violet: #a78bfa;
   --warning: #fcd34d;
   color-scheme: dark;
 }
@@ -28,6 +29,7 @@ html.light {
   --accent-hover: #075985;
   --accent-fg: #ffffff;
   --accent-emerald: #047857;
+  --accent-violet: #6d28d9;
   --warning: #92400e;
   color-scheme: light;
 }
@@ -129,4 +131,101 @@ html.light .demo-theme-scope {
 
 html.light .demo-theme-scope .text-slate-950 {
   color: #0f172a;
+}
+
+
+/* SOP Markdown typography (used in /demos/screen-to-sop OutputInspector) */
+.sop-markdown {
+  color: var(--foreground);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+.sop-markdown h1 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0 0 0.75rem;
+  color: var(--foreground);
+}
+.sop-markdown h2 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 1.25rem 0 0.5rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--foreground);
+}
+.sop-markdown h3 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  margin: 1rem 0 0.4rem;
+  color: var(--accent-violet);
+}
+.sop-markdown p {
+  margin: 0.5rem 0;
+  color: var(--foreground);
+}
+.sop-markdown ul,
+.sop-markdown ol {
+  margin: 0.5rem 0 0.75rem 1.25rem;
+}
+.sop-markdown ul {
+  list-style-type: disc;
+}
+.sop-markdown ol {
+  list-style-type: decimal;
+}
+.sop-markdown li {
+  margin: 0.25rem 0;
+}
+.sop-markdown blockquote {
+  margin: 0.75rem 0;
+  padding: 0.5rem 0.875rem;
+  border-left: 3px solid var(--accent-violet);
+  background: var(--background);
+  color: var(--muted);
+  border-radius: 0 0.5rem 0.5rem 0;
+}
+.sop-markdown code {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.8em;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  padding: 0.1rem 0.35rem;
+  color: var(--accent-violet);
+}
+.sop-markdown pre {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  overflow-x: auto;
+}
+.sop-markdown pre code {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--foreground);
+}
+.sop-markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+  font-size: 0.8125rem;
+}
+.sop-markdown th,
+.sop-markdown td {
+  border: 1px solid var(--border);
+  padding: 0.5rem 0.65rem;
+  text-align: left;
+  vertical-align: top;
+}
+.sop-markdown th {
+  background: var(--background);
+  font-weight: 600;
+  color: var(--foreground);
+}
+.sop-markdown tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--background) 55%, transparent);
 }
