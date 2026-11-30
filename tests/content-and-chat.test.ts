@@ -325,6 +325,11 @@ describe("AI Copilot 3-Stage $0 Guardrails & Bilingual Retrieval", () => {
       expect(compareHits[i - 1].score).toBeGreaterThanOrEqual(compareHits[i].score);
     }
 
+    const compareAllThree = retrieveChunks("Compare all 3 flagship AI systems", chunks, "all");
+    expect(compareAllThree.some((h) => h.chunk.scope === "enterprise-rag-ops-copilot")).toBe(true);
+    expect(compareAllThree.some((h) => h.chunk.scope === "production-ai-agent-ops")).toBe(true);
+    expect(compareAllThree.some((h) => h.chunk.scope === "screen-to-sop-automation")).toBe(true);
+
     const singleCompare = retrieveChunks("Compare Project #1 vs Project #2 architecture", chunks, "all", 1);
     expect(singleCompare).toHaveLength(1);
   });

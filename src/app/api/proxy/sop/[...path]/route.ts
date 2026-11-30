@@ -5,7 +5,11 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const DEFAULT_SOP_API_TARGET = "https://screen-to-sop-api.onrender.com";
-const MAX_REQUEST_BODY_BYTES = 6 * 1024 * 1024; // 6 MB ceiling for <= 14 JPEG keyframes
+// Vercel Hobby enforces a hard 4.5 MB Edge Gateway payload limit across all routes.
+// Full-Spec / Self-Host (Neon Launch + VPS / Coolify / Dokploy):
+//   restore to `const MAX_REQUEST_BODY_BYTES = 6 * 1024 * 1024;` (6 MB ceiling for <= 14 x 300 KB keyframes)
+const MAX_REQUEST_BODY_BYTES = 4 * 1024 * 1024; // 4 MB Vercel Hobby-safe ceiling
+const MAX_REQUEST_BODY_MB = Math.round(MAX_REQUEST_BODY_BYTES / (1024 * 1024));
 
 const ALLOWED_ROUTES: Record<"GET" | "POST", ReadonlySet<string>> = {
   GET: new Set(["health", "api/v1/samples", "api/v1/runs"]),
@@ -49,7 +53,7 @@ async function proxyRequest(
       const declaredBytes = Number(contentLengthHeader);
       if (Number.isFinite(declaredBytes) && declaredBytes > MAX_REQUEST_BODY_BYTES) {
         return NextResponse.json(
-          { detail: "Request payload exceeds the 6 MB safety limit." },
+          { detail: `Request payload exceeds the ${MAX_REQUEST_BODY_MB} MB safety limit.` },
           { status: 413 }
         );
       }
@@ -58,7 +62,7 @@ async function proxyRequest(
     body = await request.text();
     if (Buffer.byteLength(body, "utf8") > MAX_REQUEST_BODY_BYTES) {
       return NextResponse.json(
-        { detail: "Request payload exceeds the 6 MB safety limit." },
+        { detail: `Request payload exceeds the ${MAX_REQUEST_BODY_MB} MB safety limit.` },
         { status: 413 }
       );
     }
@@ -89,7 +93,6 @@ async function proxyRequest(
 
     if (upstreamContentType.includes("text/event-stream")) {
       responseHeaders.set("cache-control", "no-cache, no-transform");
-      responseHeaders.set("connection", "keep-alive");
       responseHeaders.set("x-accel-buffering", "no");
     } else {
       responseHeaders.set("cache-control", "no-store");

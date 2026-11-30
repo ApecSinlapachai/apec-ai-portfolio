@@ -229,3 +229,11 @@ html.light .demo-theme-scope .text-slate-950 {
 .sop-markdown tr:nth-child(even) td {
   background: color-mix(in srgb, var(--background) 55%, transparent);
 }
+.sop-markdown a {
+  color: var(--accent-violet);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.sop-markdown a:hover {
+  opacity: 0.85;
+}

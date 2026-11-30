@@ -225,11 +225,19 @@ export function retrieveChunks(
       "production-ai-agent-ops",
       "screen-to-sop-automation",
     ];
-    const protectedScopes = new Set<string>();
+    // Protect only the first (highest-scoring) slot per flagship scope so duplicate
+    // chunks from already-present flagships can yield to missing flagship projects.
+    const protectedIndices = new Set<number>();
+
+    for (const flagshipScope of flagshipScopes) {
+      const existingIdx = top.findIndex((item) => item.chunk.scope === flagshipScope);
+      if (existingIdx !== -1) {
+        protectedIndices.add(existingIdx);
+      }
+    }
 
     for (const flagshipScope of flagshipScopes) {
       if (top.some((item) => item.chunk.scope === flagshipScope)) {
-        protectedScopes.add(flagshipScope);
         continue;
       }
       const candidate = scored.find((item) => item.chunk.scope === flagshipScope);
@@ -237,12 +245,12 @@ export function retrieveChunks(
 
       if (top.length < topK && !top.some((item) => item.chunk.id === candidate.chunk.id)) {
         top.push(candidate);
-        protectedScopes.add(flagshipScope);
+        protectedIndices.add(top.length - 1);
       } else if (top.length >= 2) {
         for (let idx = top.length - 1; idx >= 0; idx -= 1) {
-          if (!protectedScopes.has(top[idx].chunk.scope)) {
+          if (!protectedIndices.has(idx)) {
             top[idx] = candidate;
-            protectedScopes.add(flagshipScope);
+            protectedIndices.add(idx);
             break;
           }
         }

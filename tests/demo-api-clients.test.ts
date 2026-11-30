@@ -341,9 +341,58 @@ describe("Demo API Clients Resilience & Error Normalization", () => {
       message: "Redacting PII",
     });
 
+    // Non-JSON keepalive / heartbeat lines should be safely ignored
+    expect(parseSseBlock("data: :keepalive")).toBeNull();
+    expect(parseSseBlock("event: progress\ndata: not-json")).toBeNull();
+
+    const completeArtifactPayload = {
+      model_used: "gemini-2.5-flash-lite",
+      used_fallback: false,
+      fallback_reason: null,
+      workflow: {
+        workflow_title: "Demo Workflow",
+        goal_summary: "Synthetic test",
+        detected_apps: ["Web"],
+        recommended_automation_mode: "playwright_python",
+        automation_rationale: "UI workflow",
+        steps: [],
+      },
+      sanitization: {
+        findings: [],
+        env_example: "",
+        secrets_redacted_count: 0,
+      },
+      sop: {
+        title: "Demo SOP",
+        markdown: "# Demo SOP",
+        mermaid_flowchart: "flowchart TD\n  A[Start] --> B[End]",
+      },
+      script: {
+        automation_mode: "playwright_python",
+        filename: "workflow.py",
+        language: "python",
+        script_content: "print('ok')",
+        required_env_vars: [],
+        repair_attempts: 0,
+        verification: {
+          syntax_valid: true,
+          schema_valid: true,
+          hardcoded_secret_count: 0,
+          forbidden_ops_detected: [],
+          warnings: [],
+          overall_passed: true,
+        },
+      },
+    };
+
     const ssePayload = [
       'event: progress\ndata: {"stage":"extracting","message":"Extracting steps"}\n\n',
-      'event: complete\ndata: {"stage":"complete","message":"Done","payload":{"model_used":"gemini-2.5-flash-lite","used_fallback":false,"fallback_reason":null}}\n\n',
+      "data: :heartbeat\n\n",
+      `event: complete\ndata: ${JSON.stringify({
+        stage: "complete",
+        message: "Done",
+        payload: completeArtifactPayload,
+      })}\n\n`,
     ].join("");
 
     const encoder = new TextEncoder();
@@ -378,6 +427,30 @@ describe("Demo API Clients Resilience & Error Normalization", () => {
     expect(stages).toEqual(["extracting", "complete"]);
     expect(completedModel).toBe("gemini-2.5-flash-lite");
     expect(artifact.model_used).toBe("gemini-2.5-flash-lite");
+
+    const malformedStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode(
+            'event: complete\ndata: {"stage":"complete","message":"Done","payload":{"model_used":"gemini-2.5-flash-lite"}}\n\n',
+          ),
+        );
+        controller.close();
+      },
+    });
+    fetchMock.mockResolvedValueOnce(
+      new Response(malformedStream, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      }),
+    );
+
+    await expect(
+      streamAnalyzeWorkflow(
+        { sample_id: "sample-1" },
+        { onProgress: () => {}, onComplete: () => {} },
+      ),
+    ).rejects.toThrow("incomplete SOP artifact payload");
 
     const errorStream = new ReadableStream<Uint8Array>({
       start(controller) {

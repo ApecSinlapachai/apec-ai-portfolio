@@ -4,6 +4,7 @@ import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
+  AlertTriangle,
   Check,
   CheckCircle2,
   Code2,
@@ -13,6 +14,7 @@ import {
   GitBranch,
   KeyRound,
   ListOrdered,
+  ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
 
@@ -86,8 +88,11 @@ export function OutputInspector({ result }: OutputInspectorProps) {
     a.href = url;
     a.download = filename;
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+
+  const hasSecretLeaks = verification.hardcoded_secret_count > 0;
+  const hasForbiddenOps = verification.forbidden_ops_detected.length > 0;
 
   return (
     <section
@@ -106,15 +111,41 @@ export function OutputInspector({ result }: OutputInspectorProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] tabular-nums">
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 font-medium text-emerald-300">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+          <span
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-medium ${
+              hasSecretLeaks
+                ? "border-rose-500/40 bg-rose-500/10 text-rose-300"
+                : "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+            }`}
+          >
+            {hasSecretLeaks ? (
+              <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
             {verification.hardcoded_secret_count} {t.hardcodedSecretsBadge}
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 font-medium text-emerald-300">
-            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <span
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-medium ${
+              hasForbiddenOps
+                ? "border-rose-500/40 bg-rose-500/10 text-rose-300"
+                : "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+            }`}
+          >
+            {hasForbiddenOps ? (
+              <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
             {verification.forbidden_ops_detected.length} {t.forbiddenOpsBadge}
           </span>
-          <span className="rounded-full border border-violet-500/40 bg-violet-500/10 px-2.5 py-0.5 font-medium text-[var(--accent-violet)]">
+          <span
+            className={`rounded-full border px-2.5 py-0.5 font-medium ${
+              verification.overall_passed
+                ? "border-violet-500/40 bg-violet-500/10 text-[var(--accent-violet)]"
+                : "border-amber-500/40 bg-amber-500/10 text-amber-300"
+            }`}
+          >
             {verification.overall_passed ? t.verifiedPassed : t.verifiedWarning}
           </span>
         </div>
@@ -129,7 +160,12 @@ export function OutputInspector({ result }: OutputInspectorProps) {
         idPrefix="sop-output"
       />
 
-      <div className="mt-4">
+      <div
+        role="tabpanel"
+        id={`sop-output-panel-${activeTab}`}
+        aria-labelledby={`sop-output-tab-${activeTab}`}
+        className="mt-4"
+      >
         {activeTab === "sop" && (
           <div className="space-y-3">
             <div className="flex flex-wrap justify-end gap-2">
@@ -161,6 +197,11 @@ export function OutputInspector({ result }: OutputInspectorProps) {
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 components={{
+                  a: ({ href, children }) => (
+                    <a href={href} target="_blank" rel="noopener noreferrer">
+                      {children}
+                    </a>
+                  ),
                   table: ({ children }) => (
                     <div className="overflow-x-auto">
                       <table>{children}</table>
@@ -183,7 +224,7 @@ export function OutputInspector({ result }: OutputInspectorProps) {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono text-xs font-medium text-[var(--muted)]">
                 {result.script.filename} · {result.script.automation_mode} (
-                {result.script.repair_attempts} repairs)
+                {result.script.repair_attempts} {t.repairsUnit})
               </span>
               <div className="flex items-center gap-2">
                 <button
@@ -227,9 +268,9 @@ export function OutputInspector({ result }: OutputInspectorProps) {
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-[var(--border)] bg-[var(--background)] font-semibold text-[var(--muted)]">
                   <tr>
-                    <th className="px-3 py-2">Step</th>
-                    <th className="px-3 py-2">Category</th>
-                    <th className="px-3 py-2">Env Variable</th>
+                    <th className="px-3 py-2">{t.tableStep}</th>
+                    <th className="px-3 py-2">{t.tableCategory}</th>
+                    <th className="px-3 py-2">{t.tableEnvVar}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)]">
@@ -294,10 +335,10 @@ export function OutputInspector({ result }: OutputInspectorProps) {
               <thead className="border-b border-[var(--border)] bg-[var(--background)] font-semibold text-[var(--muted)]">
                 <tr>
                   <th className="px-3 py-2">#</th>
-                  <th className="px-3 py-2">Action</th>
-                  <th className="px-3 py-2">UI Target</th>
-                  <th className="px-3 py-2">Expected Result</th>
-                  <th className="px-3 py-2">Risk</th>
+                  <th className="px-3 py-2">{t.tableAction}</th>
+                  <th className="px-3 py-2">{t.tableUiTarget}</th>
+                  <th className="px-3 py-2">{t.tableExpectedResult}</th>
+                  <th className="px-3 py-2">{t.tableRisk}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">

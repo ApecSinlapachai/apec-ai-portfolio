@@ -230,6 +230,17 @@ export interface TranslationDictionary {
     viewDiagram: string;
     viewSource: string;
     noSecretsDetected: string;
+    framesUnit: string;
+    keyframesUnit: string;
+    kbTotalUnit: string;
+    repairsUnit: string;
+    tableStep: string;
+    tableCategory: string;
+    tableEnvVar: string;
+    tableAction: string;
+    tableUiTarget: string;
+    tableExpectedResult: string;
+    tableRisk: string;
   };
 }
 
@@ -578,6 +589,17 @@ export const translations: Record<Lang, TranslationDictionary> = {
       viewDiagram: "View diagram",
       viewSource: "View source",
       noSecretsDetected: "No sensitive fields detected in this workflow.",
+      framesUnit: "frames",
+      keyframesUnit: "keyframes",
+      kbTotalUnit: "KB total",
+      repairsUnit: "repairs",
+      tableStep: "Step",
+      tableCategory: "Category",
+      tableEnvVar: "Env Variable",
+      tableAction: "Action",
+      tableUiTarget: "UI Target",
+      tableExpectedResult: "Expected Result",
+      tableRisk: "Risk",
     },
   },
   th: {
@@ -921,6 +943,17 @@ export const translations: Record<Lang, TranslationDictionary> = {
       viewDiagram: "ดูผังภาพ",
       viewSource: "ดูโค้ด Mermaid",
       noSecretsDetected: "ไม่พบข้อมูลลับหรือข้อมูลส่วนบุคคลในเวิร์กโฟลว์นี้",
+      framesUnit: "เฟรม",
+      keyframesUnit: "คีย์เฟรม",
+      kbTotalUnit: "KB รวม",
+      repairsUnit: "รอบซ่อม",
+      tableStep: "ขั้นตอน",
+      tableCategory: "ประเภท",
+      tableEnvVar: "ตัวแปร .env",
+      tableAction: "การกระทำ",
+      tableUiTarget: "เป้าหมาย UI",
+      tableExpectedResult: "ผลลัพธ์ที่คาดหวัง",
+      tableRisk: "ความเสี่ยง",
     },
   },
 };

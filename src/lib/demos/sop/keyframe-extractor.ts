@@ -3,11 +3,19 @@ import type { ExtractedKeyframe } from "./types";
 const MAX_DURATION_SEC = 90;
 const MIN_KEYFRAMES = 6;
 const MAX_KEYFRAMES = 14;
-const MAX_FRAME_BYTES = 307_200; // 300 KB hard cap
+const MAX_FRAME_BYTES = 307_200; // 300 KB per-frame hard cap
+// Vercel Hobby enforces a hard 4.5 MB Edge request body cap across all routes.
+// Keeping total raw JPEG bytes <= 2.75 MB ensures Base64 (+33%) + JSON stays <= ~3.7 MB.
+// Full-Spec / Self-Host (Neon Launch + VPS / Coolify / Dokploy):
+//   restore to `const MAX_TOTAL_RAW_BYTES = MAX_KEYFRAMES * MAX_FRAME_BYTES;` (~4.2 MB raw / ~5.6 MB Base64 JSON)
+const MAX_TOTAL_RAW_BYTES = 2_750_000;
+const MIN_PER_FRAME_BUDGET_BYTES = 65_536; // 64 KB floor per frame
 const MAX_CAPTURE_WIDTH = 1280;
 const DIFF_WIDTH = 64;
 const DIFF_HEIGHT = 36;
 const DIFF_THRESHOLD = 10.5;
+const METADATA_TIMEOUT_MS = 10_000;
+const SEEK_TIMEOUT_MS = 5_000;
 
 export interface ExtractionSummary {
   durationSec: number;
@@ -17,29 +25,48 @@ export interface ExtractionSummary {
 
 function loadVideoMetadata(video: HTMLVideoElement, url: string): Promise<number> {
   return new Promise((resolve, reject) => {
+    let settled = false;
     const cleanup = () => {
+      window.clearTimeout(timer);
       video.onloadedmetadata = null;
       video.onerror = null;
     };
 
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(
+        new Error(
+          "Timed out while reading video metadata. Try an MP4 or WebM clip."
+        )
+      );
+    }, METADATA_TIMEOUT_MS);
+
     video.onloadedmetadata = async () => {
+      if (settled) return;
       cleanup();
       if (!Number.isFinite(video.duration) || video.duration === 0) {
         try {
           await seekVideo(video, 1e6);
           const resolved = Number.isFinite(video.duration) ? video.duration : 0;
           await seekVideo(video, 0);
+          settled = true;
           resolve(resolved);
           return;
         } catch {
+          settled = true;
           resolve(0);
           return;
         }
       }
+      settled = true;
       resolve(video.duration);
     };
 
     video.onerror = () => {
+      if (settled) return;
+      settled = true;
       cleanup();
       reject(
         new Error(
@@ -61,14 +88,34 @@ function seekVideo(video: HTMLVideoElement, timeSec: number): Promise<void> {
       return;
     }
 
-    const onSeeked = () => {
+    let settled = false;
+    const cleanup = () => {
+      window.clearTimeout(timer);
       video.removeEventListener("seeked", onSeeked);
       video.removeEventListener("error", onError);
+    };
+
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(
+        new Error(
+          `Timed out seeking video at ${target.toFixed(1)}s. Try re-encoding as MP4 or WebM.`
+        )
+      );
+    }, SEEK_TIMEOUT_MS);
+
+    const onSeeked = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
       resolve();
     };
     const onError = () => {
-      video.removeEventListener("seeked", onSeeked);
-      video.removeEventListener("error", onError);
+      if (settled) return;
+      settled = true;
+      cleanup();
       reject(new Error(`Failed to seek video to ${target.toFixed(1)}s.`));
     };
 
@@ -110,7 +157,8 @@ function estimateBase64Bytes(base64: string): number {
 function encodeFrameUnderBudget(
   video: HTMLVideoElement,
   captureCanvas: HTMLCanvasElement,
-  captureCtx: CanvasRenderingContext2D
+  captureCtx: CanvasRenderingContext2D,
+  maxFrameBytes: number
 ): { dataUrl: string; base64: string; sizeBytes: number } {
   const naturalWidth = video.videoWidth || 1280;
   const naturalHeight = video.videoHeight || 720;
@@ -118,7 +166,7 @@ function encodeFrameUnderBudget(
 
   const qualities = [0.78, 0.66, 0.54, 0.44];
 
-  for (let pass = 0; pass < 2; pass += 1) {
+  for (let pass = 0; pass < 3; pass += 1) {
     captureCanvas.width = Math.max(320, Math.round(naturalWidth * scale));
     captureCanvas.height = Math.max(180, Math.round(naturalHeight * scale));
     captureCtx.drawImage(
@@ -133,7 +181,7 @@ function encodeFrameUnderBudget(
       const dataUrl = captureCanvas.toDataURL("image/jpeg", quality);
       const base64 = dataUrl.split(",")[1] ?? "";
       const sizeBytes = estimateBase64Bytes(base64);
-      if (sizeBytes <= MAX_FRAME_BYTES) {
+      if (sizeBytes <= maxFrameBytes) {
         return { dataUrl, base64, sizeBytes };
       }
     }
@@ -249,11 +297,23 @@ export async function extractKeyframesFromVideo(
 
     const keyframes: ExtractedKeyframe[] = [];
     let totalBytes = 0;
+    const perFrameBudget = Math.max(
+      MIN_PER_FRAME_BUDGET_BYTES,
+      Math.min(
+        MAX_FRAME_BYTES,
+        Math.floor(MAX_TOTAL_RAW_BYTES / Math.max(1, orderedIndices.length))
+      )
+    );
 
     for (let i = 0; i < orderedIndices.length; i += 1) {
       const candidate = candidates[orderedIndices[i]];
       await seekVideo(video, candidate.timestampSec);
-      const encoded = encodeFrameUnderBudget(video, captureCanvas, captureCtx);
+      const encoded = encodeFrameUnderBudget(
+        video,
+        captureCanvas,
+        captureCtx,
+        perFrameBudget
+      );
       totalBytes += encoded.sizeBytes;
       keyframes.push({
         timestamp_sec: Number(candidate.timestampSec.toFixed(2)),
@@ -271,6 +331,9 @@ export async function extractKeyframesFromVideo(
       totalBytes,
     };
   } finally {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
     URL.revokeObjectURL(objectUrl);
   }
 }

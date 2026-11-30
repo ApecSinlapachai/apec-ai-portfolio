@@ -18,8 +18,8 @@ Implement a dedicated Next.js App Router streaming Route Handler at `src/app/api
 - `runtime = "nodejs"`, `dynamic = "force-dynamic"`, `maxDuration = 60`
 - Strict method + exact path allowlist (`GET`: `health`, `api/v1/samples`, `api/v1/runs`; `POST`: `api/v1/analyze/stream`, `api/v1/verify`) to prevent SSRF and path traversal
 - Server-side target resolution via `process.env.SOP_API_PROXY_TARGET` (default `https://screen-to-sop-api.onrender.com`, validated `^https?://`)
-- Explicit `6 MB` request body ceiling (`413 Payload Too Large`)
-- Pass-through streaming of `upstream.body` with `Cache-Control: no-cache, no-transform`, `Connection: keep-alive`, and `X-Accel-Buffering: no` for `text/event-stream` responses
+- Explicit `4 MB` request body ceiling (`413 Payload Too Large`) aligned with Vercel Hobby's hard `4.5 MB` Edge payload cap (client keyframe extractor budgets `<= 2.75 MB` raw / `<= ~3.7 MB` Base64 JSON; commented to restore to `6 MB` when migrating to Self-Host VPS + Coolify/Dokploy)
+- Pass-through streaming of `upstream.body` with `Cache-Control: no-cache, no-transform` and `X-Accel-Buffering: no` for `text/event-stream` responses (omitting HTTP/1.1 hop-by-hop `Connection` header for HTTP/2 compatibility)
 - Structured JSON `502` responses on upstream failure without leaking internal stack traces
 
 ## Consequences

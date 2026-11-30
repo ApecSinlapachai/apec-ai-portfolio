@@ -64,7 +64,9 @@ export default function ScreenToSopDemoPage() {
     try {
       const list = await fetchSamples(signal);
       setSamples(list);
-      samplesLoadedRef.current = true;
+      if (list.length > 0) {
+        samplesLoadedRef.current = true;
+      }
     } catch {
       // Handled gracefully by empty state; user can retry via Ping /health
     } finally {
@@ -147,6 +149,8 @@ export default function ScreenToSopDemoPage() {
 
       setIsRunning(true);
       setRunError(null);
+      setResult(null);
+      setElapsedMs(null);
       setCurrentStage("extracting");
       setStatusMessage(t.startingStream);
       const startedAt = performance.now();
@@ -156,27 +160,37 @@ export default function ScreenToSopDemoPage() {
           payload,
           {
             onProgress: (ev) => {
+              if (controller.signal.aborted || streamAbortRef.current !== controller) {
+                return;
+              }
               setCurrentStage(ev.stage);
               if (ev.message) setStatusMessage(ev.message);
             },
-            onComplete: (artifact) => {
-              setResult(artifact);
+            onComplete: () => {
+              if (controller.signal.aborted || streamAbortRef.current !== controller) {
+                return;
+              }
               setCurrentStage("complete");
             },
           },
           controller.signal
         );
+        if (controller.signal.aborted || streamAbortRef.current !== controller) {
+          return;
+        }
         setResult(finalArtifact);
         setCurrentStage("complete");
         setElapsedMs(Math.round(performance.now() - startedAt));
       } catch (err) {
-        if (!controller.signal.aborted) {
+        if (!controller.signal.aborted && streamAbortRef.current === controller) {
           setRunError(
             err instanceof Error ? err.message : "Pipeline execution failed."
           );
         }
       } finally {
-        setIsRunning(false);
+        if (streamAbortRef.current === controller) {
+          setIsRunning(false);
+        }
       }
     },
     [t.startingStream]

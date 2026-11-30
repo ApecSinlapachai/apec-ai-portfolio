@@ -61,6 +61,7 @@ export function CapturePanel({
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const mountedRef = useRef(true);
 
   // Auto-select first sample once loaded (selection only — never auto-runs)
   useEffect(() => {
@@ -70,29 +71,48 @@ export function CapturePanel({
   }, [samples, selectedSampleId]);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
+      const recorder = recorderRef.current;
+      if (recorder) {
+        recorder.ondataavailable = null;
+        recorder.onstop = null;
+        if (recorder.state !== "inactive") {
+          try {
+            recorder.stop();
+          } catch {
+            // Ignore teardown race when stream is already ended
+          }
+        }
+        recorderRef.current = null;
+      }
       streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
     };
   }, []);
 
   async function processVideoBlob(blob: Blob) {
+    if (!mountedRef.current) return;
     setCaptureError(null);
     setExtractingPct(1);
     try {
-      const summary = await extractKeyframesFromVideo(blob, (pct) =>
-        setExtractingPct(pct)
-      );
+      const summary = await extractKeyframesFromVideo(blob, (pct) => {
+        if (mountedRef.current) setExtractingPct(pct);
+      });
+      if (!mountedRef.current) return;
       setKeyframes(summary.keyframes);
       setClipMeta({
         durationSec: summary.durationSec,
         totalBytes: summary.totalBytes,
       });
     } catch (err) {
+      if (!mountedRef.current) return;
       setCaptureError(
         err instanceof Error ? err.message : "Failed to extract keyframes."
       );
     } finally {
-      setExtractingPct(null);
+      if (mountedRef.current) setExtractingPct(null);
     }
   }
 
@@ -100,34 +120,53 @@ export function CapturePanel({
     setCaptureError(null);
     if (
       typeof navigator === "undefined" ||
-      !navigator.mediaDevices?.getDisplayMedia
+      !navigator.mediaDevices?.getDisplayMedia ||
+      typeof MediaRecorder === "undefined"
     ) {
       setCaptureError(t.screenCaptureUnsupported);
       return;
     }
 
+    let stream: MediaStream | null = null;
     try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({
+      stream = await navigator.mediaDevices.getDisplayMedia({
         video: { frameRate: 15 },
         audio: false,
       });
       streamRef.current = stream;
       chunksRef.current = [];
 
-      const recorder = new MediaRecorder(stream, {
-        mimeType: MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
-          ? "video/webm;codecs=vp9"
-          : "video/webm",
-      });
+      const preferredTypes = [
+        "video/webm;codecs=vp9",
+        "video/webm;codecs=vp8",
+        "video/webm",
+        "video/mp4",
+      ];
+      const supportedMimeType =
+        typeof MediaRecorder.isTypeSupported === "function"
+          ? preferredTypes.find((type) => MediaRecorder.isTypeSupported(type))
+          : undefined;
+
+      const recorder = supportedMimeType
+        ? new MediaRecorder(stream, { mimeType: supportedMimeType })
+        : new MediaRecorder(stream);
       recorderRef.current = recorder;
 
       recorder.ondataavailable = (event) => {
         if (event.data.size > 0) chunksRef.current.push(event.data);
       };
       recorder.onstop = () => {
+        stream?.getTracks().forEach((track) => track.stop());
+        if (streamRef.current === stream) {
+          streamRef.current = null;
+        }
+        if (recorderRef.current === recorder) {
+          recorderRef.current = null;
+        }
+        if (!mountedRef.current) return;
         setIsRecording(false);
-        stream.getTracks().forEach((track) => track.stop());
-        const blob = new Blob(chunksRef.current, { type: "video/webm" });
+        const blobType = supportedMimeType || recorder.mimeType || "video/webm";
+        const blob = new Blob(chunksRef.current, { type: blobType });
         if (blob.size > 0) {
           void processVideoBlob(blob);
         }
@@ -138,9 +177,18 @@ export function CapturePanel({
       });
 
       recorder.start();
-      setIsRecording(true);
-    } catch {
-      setCaptureError(t.screenCaptureCancelled);
+      if (mountedRef.current) setIsRecording(true);
+    } catch (err) {
+      stream?.getTracks().forEach((track) => track.stop());
+      if (streamRef.current === stream) {
+        streamRef.current = null;
+      }
+      if (!mountedRef.current) return;
+      const isUnsupported =
+        err instanceof DOMException && err.name === "NotSupportedError";
+      setCaptureError(
+        isUnsupported ? t.screenCaptureUnsupported : t.screenCaptureCancelled
+      );
     }
   }
 
@@ -277,7 +325,7 @@ export function CapturePanel({
                           {sample.category}
                         </span>
                         <span className="font-mono text-[10px] text-[var(--accent-violet)] tabular-nums">
-                          {sample.keyframe_count} frames · {sample.duration_sec}s
+                          {sample.keyframe_count} {t.framesUnit} · {sample.duration_sec}s
                         </span>
                       </div>
                       <h3 className="mt-2 text-xs font-semibold text-[var(--foreground)] sm:text-sm">
@@ -340,7 +388,10 @@ export function CapturePanel({
               type="file"
               accept="video/mp4,video/webm,video/quicktime"
               className="hidden"
-              onChange={(e) => handleFileChange(e.target.files)}
+              onChange={(e) => {
+                handleFileChange(e.target.files);
+                e.currentTarget.value = "";
+              }}
             />
           </div>
 
@@ -362,10 +413,10 @@ export function CapturePanel({
               <div className="flex items-center justify-between text-xs">
                 <span className="inline-flex items-center gap-1.5 font-medium text-[var(--foreground)]">
                   <Film className="h-3.5 w-3.5 text-[var(--accent-violet)]" />
-                  {keyframes.length} keyframes · {clipMeta.durationSec}s
+                  {keyframes.length} {t.keyframesUnit} · {clipMeta.durationSec}s
                 </span>
                 <span className="font-mono text-[11px] text-[var(--muted)] tabular-nums">
-                  {(clipMeta.totalBytes / 1024).toFixed(0)} KB total
+                  {(clipMeta.totalBytes / 1024).toFixed(0)} {t.kbTotalUnit}
                 </span>
               </div>
               <div className="mt-2.5 flex gap-2 overflow-x-auto pb-1">

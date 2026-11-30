@@ -59,12 +59,13 @@
 2. **Ongoing:** Keep `content/projects/` updated via 1-file Markdown additions as new projects ship, and run post-deploy smoke checks on `https://apec-ai-portfolio.vercel.app/` after pushing changes.
 
 ## Blockers / Gotchas for Next Agent
-- Keep all browser calls in `/demos/*` routed through `/api/proxy/rag/*` and `/api/proxy/agent/*` (zero direct `*.onrender.com` calls).
+- Keep all browser calls in `/demos/*` routed through `/api/proxy/rag/*`, `/api/proxy/agent/*`, and `/api/proxy/sop/*` (zero direct `*.onrender.com` calls).
 - Keep all starter/sample/preset chips site-wide as **auto-fill only** (focus input without auto-submitting).
 - When `GEMINI_API_KEY` is unset locally, `/api/chat` gracefully runs in `deterministic-grounded-fallback` mode with real citations.
+- `screen-to-sop` keyframe payload is currently budgeted for Vercel Hobby's hard `4.5 MB` Edge cap (`MAX_TOTAL_RAW_BYTES = 2_750_000` in `keyframe-extractor.ts`, `MAX_REQUEST_BODY_BYTES = 4 MB` in `api/proxy/sop/[...path]/route.ts`); Full-Spec Self-Host (Neon Launch + VPS/Coolify/Dokploy) restore values (`6 MB` / `14 × 300 KB`) are commented inline.
 
 ## Last Verified Commands
 ```bash
 npm run verify
-# Result: eslint 0 errors | tsc 0 errors | vitest 38/38 passed (4 files) | next build 17/17 routes (incl. /demos/screen-to-sop, /projects/screen-to-sop-automation, /api/proxy/sop/[...path], /sitemap.xml, /opengraph-image)
+# Result: eslint 0 errors | tsc 0 errors | vitest 43/43 passed (5 files) | next build 17/17 routes (incl. /demos/screen-to-sop, /projects/screen-to-sop-automation, /api/proxy/sop/[...path], /sitemap.xml, /opengraph-image)
 ```

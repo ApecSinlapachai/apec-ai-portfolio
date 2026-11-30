@@ -126,6 +126,31 @@ export interface StreamAnalyzeCallbacks {
   onComplete: (result: AnalyzeWorkflowResponse) => void;
 }
 
+function isCompleteWorkflowPayload(
+  payload: unknown
+): payload is AnalyzeWorkflowResponse {
+  if (!payload || typeof payload !== "object") return false;
+  const candidate = payload as Record<string, unknown>;
+  const workflow = candidate.workflow;
+  const sanitization = candidate.sanitization;
+  const sop = candidate.sop;
+  const script = candidate.script;
+  if (
+    !workflow ||
+    typeof workflow !== "object" ||
+    !sanitization ||
+    typeof sanitization !== "object" ||
+    !sop ||
+    typeof sop !== "object" ||
+    !script ||
+    typeof script !== "object"
+  ) {
+    return false;
+  }
+  const verification = (script as Record<string, unknown>).verification;
+  return Boolean(verification && typeof verification === "object");
+}
+
 export function parseSseBlock(block: string): SseProgressEvent | null {
   const lines = block.split(/\r?\n/);
   let eventName: "progress" | "complete" | "error" = "progress";
@@ -146,7 +171,19 @@ export function parseSseBlock(block: string): SseProgressEvent | null {
     return null;
   }
 
-  const parsed = JSON.parse(dataLines.join("\n")) as {
+  let parsedRaw: unknown;
+  try {
+    parsedRaw = JSON.parse(dataLines.join("\n"));
+  } catch {
+    // Ignore non-JSON keepalive or heartbeat data frames
+    return null;
+  }
+
+  if (!parsedRaw || typeof parsedRaw !== "object") {
+    return null;
+  }
+
+  const parsed = parsedRaw as {
     stage?: SseProgressEvent["stage"];
     message?: string;
     detail?: string;
@@ -157,7 +194,10 @@ export function parseSseBlock(block: string): SseProgressEvent | null {
     event: eventName,
     stage: parsed.stage ?? "extracting",
     message: parsed.message ?? parsed.detail ?? "",
-    payload: parsed.payload ?? {},
+    payload:
+      parsed.payload && typeof parsed.payload === "object"
+        ? parsed.payload
+        : {},
   };
 }
 
@@ -205,35 +245,50 @@ export async function streamAnalyzeWorkflow(
       }
       callbacks.onProgress(parsed);
       if (parsed.event === "complete" || parsed.stage === "complete") {
-        finalResult = parsed.payload as unknown as AnalyzeWorkflowResponse;
-        callbacks.onComplete(finalResult);
+        if (isCompleteWorkflowPayload(parsed.payload)) {
+          finalResult = parsed.payload;
+          callbacks.onComplete(finalResult);
+        } else if (parsed.event === "complete") {
+          throw new Error(
+            "Stream returned an incomplete SOP artifact payload."
+          );
+        }
       }
     };
 
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) {
-        break;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+
+        buffer += decoder.decode(value, { stream: true });
+        const chunks = buffer.split(/\r?\n\r?\n/);
+        buffer = chunks.pop() ?? "";
+
+        for (const chunk of chunks) {
+          const trimmed = chunk.trim();
+          if (!trimmed) continue;
+          const parsed = parseSseBlock(trimmed);
+          if (!parsed) continue;
+          handleParsedEvent(parsed);
+        }
       }
 
-      buffer += decoder.decode(value, { stream: true });
-      const chunks = buffer.split(/\r?\n\r?\n/);
-      buffer = chunks.pop() ?? "";
-
-      for (const chunk of chunks) {
-        const trimmed = chunk.trim();
-        if (!trimmed) continue;
-        const parsed = parseSseBlock(trimmed);
-        if (!parsed) continue;
-        handleParsedEvent(parsed);
+      if (buffer.trim()) {
+        const parsed = parseSseBlock(buffer.trim());
+        if (parsed) {
+          handleParsedEvent(parsed);
+        }
       }
-    }
-
-    if (buffer.trim()) {
-      const parsed = parseSseBlock(buffer.trim());
-      if (parsed) {
-        handleParsedEvent(parsed);
+    } finally {
+      try {
+        await reader.cancel();
+      } catch {
+        // Ignore cancellation errors on already-closed streams
       }
+      reader.releaseLock();
     }
 
     if (!finalResult) {
