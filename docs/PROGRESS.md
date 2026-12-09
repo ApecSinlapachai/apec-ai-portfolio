@@ -1,7 +1,7 @@
 # PROGRESS — apec-ai-portfolio
 
-- **Last Updated:** 2026-11-30
-- **Current Phase:** Phase 11 Complete — Integrated `screen-to-sop-automation` as 3rd Flagship Production AI System (SSE Proxy, Native Workbench, 3-Column Flagship Grid, Bilingual i18n, Guardrails & SEO)
+- **Last Updated:** 2026-12-09
+- **Current Phase:** Phase 11b Complete — Unified Project #3 (`/demos/screen-to-sop`) Studio UI with Project #1 & #2 (`DemoTopBar`, Studio `<header>`, `DemoHealthBanner`, `DemoProjectExplainer`, top-level `DemoTabBar`, `/chat` starter chips & OG metadata)
 
 > **Handoff Rule:** Update this file immediately after every completed milestone alongside `git commit`.
 
@@ -53,6 +53,11 @@
   - **Unified Violet Studio Theme & Native Demo Port (`/demos/screen-to-sop`):** Extended `DemoHealthBanner`, `DemoProjectExplainer`, `DemoTabBar`, and `globals.css` (`--accent-violet` + `.sop-markdown`), added `react-markdown` + `remark-gfm`, ported `src/lib/demos/sop/{types,api,keyframe-extractor}.ts` and `src/components/demos/screen-to-sop/{CapturePanel,PipelineStepper,OutputInspector,MermaidDiagram}.tsx` with explicit sample-select + **Run Pipeline** trigger (zero auto-run), and created `src/app/demos/screen-to-sop/{layout,page}.tsx`.
   - **Site-Wide Harmonization & Tests:** Updated `Navbar.tsx` (4 nav items, 0px overflow at `390px`), `HomeView.tsx` (`md:grid-cols-2 xl:grid-cols-3` 3-column flagship grid + Violet CTA + 3-project Hero Telemetry), `translations.ts` (full EN/TH `screenToSop` dictionary), `guardrails.ts` (Project #3 Thai synonyms, `.env`/secret technical context allowlist, 3-flagship comparison balancing), `sitemap.ts`, `opengraph-image.tsx`, `public/llms.txt`, and expanded Vitest suites (`tests/content-and-chat.test.ts`, `tests/demo-api-clients.test.ts`).
   - **Verification & Browser QA:** Verified with `npm run verify` (`eslint` 0 errors, `tsc` 0 errors, `vitest` 38/38 passed across 4 files, `next build` 17/17 routes) and local Browser QA (`http://localhost:3009` across Desktop `1440px` 3-column flagship grid, Mobile `390px` `0px` overflow EN/TH, Dark/Light, `/demos/screen-to-sop` live SSE 4-stage stream in `3.62s` with `0` hardcoded secrets & `0` forbidden ops, `0` extra fetches on EN/TH toggle, `0` direct `*.onrender.com` calls, `0` console/hydration errors on `/`, `/demos/screen-to-sop`, `/projects/screen-to-sop-automation`, and `/chat`).
+- [x] **Phase 11b — Project #3 (`/demos/screen-to-sop`) UI Unification:**
+  - Aligned `/demos/screen-to-sop` 1:1 with the Phase 9 unified demo blueprint (`DemoTopBar` -> `bg-engineering-grid` Studio `<header>` with 40×40 Violet icon tile -> `DemoHealthBanner` -> `DemoProjectExplainer` -> top-level `DemoTabBar` -> Workbench), fixing nested `<main>` landmark duplication and spacing (`py-6`).
+  - Localized Project #3 `DemoTopBar` title/default question, aligned `DemoProjectExplainer` headings/labels with Project #1 & #2, updated `DemoHealthBanner` with optional `readyLabel` (`ONLINE • SSE STREAMING READY` / `ออนไลน์ • พร้อมสตรีม SSE` instead of `PG16 CONNECTED`) + `/api/proxy/sop` endpoint + localized retry/offline states.
+  - Promoted `Synthetic Samples` / `Record & Upload` to top-level `DemoTabBar` (with extracted keyframe count badge), removed redundant inner pill toggle in `CapturePanel.tsx`, harmonized `PipelineStepper.tsx`, `OutputInspector.tsx`, and `MermaidDiagram.tsx` (`useId()`, focus rings, `aria-live`), added Project #3 to `/chat` starter chips (`translations.ts`), and aligned `src/app/demos/screen-to-sop/layout.tsx` & `src/app/layout.tsx` OG/canonical metadata.
+  - Verified with `npm run verify` (`eslint` 0 errors, `tsc` 0 errors, `vitest` 43/43 passed across 5 files, `next build` 17/17 routes). Note: live Chrome QA was skipped because Chrome remote debugging was not active in the environment.
 
 ## In Progress / Next Up (Post-Deploy & Ongoing)
 1. **Deploy & Refresh Social Previews:** Push `main` to GitHub (triggers Vercel Hobby deployment), then run [LinkedIn Post Inspector](https://www.linkedin.com/post-inspector/) on `/`, `/demos/rag-copilot`, and `/demos/agent-ops` to clear LinkedIn's cached blank preview.

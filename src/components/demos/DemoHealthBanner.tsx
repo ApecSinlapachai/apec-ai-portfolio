@@ -32,6 +32,7 @@ export interface DemoTelemetryChip {
 interface DemoHealthBannerProps {
   status: DemoHealthStatus;
   statusDetail?: string;
+  readyLabel?: string;
   chips?: DemoTelemetryChip[];
   endpoint: string;
   accent: "indigo" | "cyan" | "violet";
@@ -93,6 +94,7 @@ function ChipIcon({
 export function DemoHealthBanner({
   status,
   statusDetail,
+  readyLabel,
   chips = [],
   endpoint,
   accent,
@@ -164,7 +166,7 @@ export function DemoHealthBanner({
       : status === "checking"
         ? t.checkingHealth
         : status === "ready"
-          ? t.onlinePg16
+          ? (readyLabel ?? t.onlinePg16)
           : status === "degraded"
             ? `${t.degradedLabel}${localizedStatusDetail ? ` (${localizedStatusDetail})` : ""}`
             : t.offlineUnreachable;

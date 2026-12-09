@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Circle, Cpu, Loader2, ShieldAlert } from "lucide-react";
+import { Activity, CheckCircle2, Circle, Cpu, Loader2, ShieldAlert } from "lucide-react";
 
 import type { PipelineStage } from "@/lib/demos/sop/types";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
@@ -55,7 +55,11 @@ export function PipelineStepper({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+          <Activity
+            className="h-4 w-4 shrink-0 text-[var(--accent-violet)]"
+            aria-hidden="true"
+          />
+          <h2 className="text-sm font-semibold text-[var(--foreground)]">
             {t.pipelineTitle}
           </h2>
           {isRunning && (
@@ -116,7 +120,9 @@ export function PipelineStepper({
       </ol>
 
       {statusMessage && (
-        <p className="mt-2.5 text-xs text-[var(--muted)]">{statusMessage}</p>
+        <p aria-live="polite" className="mt-2.5 text-xs text-[var(--muted)]">
+          {statusMessage}
+        </p>
       )}
     </section>
   );

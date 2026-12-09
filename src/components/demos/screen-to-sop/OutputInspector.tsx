@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
@@ -34,6 +34,7 @@ export function OutputInspector({ result }: OutputInspectorProps) {
   const { lang } = useLanguage();
   const t = translations[lang].screenToSop;
 
+  const outputTabsId = useId();
   const [activeTab, setActiveTab] = useState<OutputTab>("sop");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -157,13 +158,13 @@ export function OutputInspector({ result }: OutputInspectorProps) {
         onChange={setActiveTab}
         accent="violet"
         ariaLabel={t.outputTitle}
-        idPrefix="sop-output"
+        idPrefix={outputTabsId}
       />
 
       <div
         role="tabpanel"
-        id={`sop-output-panel-${activeTab}`}
-        aria-labelledby={`sop-output-tab-${activeTab}`}
+        id={`${outputTabsId}-panel-${activeTab}`}
+        aria-labelledby={`${outputTabsId}-tab-${activeTab}`}
         className="mt-4"
       >
         {activeTab === "sop" && (
@@ -172,7 +173,7 @@ export function OutputInspector({ result }: OutputInspectorProps) {
               <button
                 type="button"
                 onClick={() => handleCopy("sop", result.sop.markdown)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs font-medium text-[var(--foreground)] hover:border-[var(--border-strong)]"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
               >
                 {copiedKey === "sop" ? (
                   <Check className="h-3.5 w-3.5 text-emerald-400" />
@@ -186,7 +187,7 @@ export function OutputInspector({ result }: OutputInspectorProps) {
                 onClick={() =>
                   handleDownload("SOP.md", result.sop.markdown, "text/markdown")
                 }
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs font-medium text-[var(--foreground)] hover:border-[var(--border-strong)]"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>{t.download} .md</span>
@@ -232,7 +233,7 @@ export function OutputInspector({ result }: OutputInspectorProps) {
                   onClick={() =>
                     handleCopy("script", result.script.script_content)
                   }
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs font-medium text-[var(--foreground)] hover:border-[var(--border-strong)]"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                 >
                   {copiedKey === "script" ? (
                     <Check className="h-3.5 w-3.5 text-emerald-400" />
@@ -249,7 +250,7 @@ export function OutputInspector({ result }: OutputInspectorProps) {
                       result.script.script_content
                     )
                   }
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs font-medium text-[var(--foreground)] hover:border-[var(--border-strong)]"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>{t.download}</span>
@@ -312,7 +313,7 @@ export function OutputInspector({ result }: OutputInspectorProps) {
                   onClick={() =>
                     handleCopy("env", result.sanitization.env_example)
                   }
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1 text-xs font-medium text-[var(--foreground)]"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1 text-xs font-medium text-[var(--foreground)] transition-colors hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                 >
                   {copiedKey === "env" ? (
                     <Check className="h-3.5 w-3.5 text-emerald-400" />

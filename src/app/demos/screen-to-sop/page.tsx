@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Clapperboard, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { AlertTriangle, Clapperboard, Sparkles, Video } from "lucide-react";
 
 import {
   DemoHealthBanner,
@@ -9,7 +9,11 @@ import {
   type DemoTelemetryChip,
 } from "@/components/demos/DemoHealthBanner";
 import { DemoProjectExplainer } from "@/components/demos/DemoProjectExplainer";
-import { CapturePanel } from "@/components/demos/screen-to-sop/CapturePanel";
+import { DemoTabBar, type DemoTabItem } from "@/components/demos/DemoTabBar";
+import {
+  CapturePanel,
+  type CaptureTab,
+} from "@/components/demos/screen-to-sop/CapturePanel";
 import { OutputInspector } from "@/components/demos/screen-to-sop/OutputInspector";
 import { PipelineStepper } from "@/components/demos/screen-to-sop/PipelineStepper";
 import { DemoTopBar } from "@/components/layout/Navbar";
@@ -30,17 +34,28 @@ import type {
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { translations } from "@/lib/i18n/translations";
 
-const MAX_WARMUP_ATTEMPTS = 10;
-const WARMUP_DELAY_MS = 5_000;
+type HealthErrorState =
+  | { type: "retrying"; attempt: number }
+  | { type: "offline" }
+  | null;
+
+const HEALTH_MAX_ATTEMPTS = 10;
+const HEALTH_RETRY_INTERVAL_MS = 5_000;
 
 export default function ScreenToSopDemoPage() {
   const { lang } = useLanguage();
   const t = translations[lang].screenToSop;
+  const healthT = translations[lang].demoHealth;
+
+  const tabsId = useId();
+  const [activeTab, setActiveTab] = useState<CaptureTab>("samples");
+  const [extractedKeyframeCount, setExtractedKeyframeCount] = useState(0);
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthStatus, setHealthStatus] =
     useState<DemoHealthStatus>("checking");
-  const [healthError, setHealthError] = useState<string | null>(null);
+  const [healthErrorState, setHealthErrorState] =
+    useState<HealthErrorState>(null);
   const [healthLoading, setHealthLoading] = useState(true);
 
   const [samples, setSamples] = useState<SampleWorkflowSummary[]>([]);
@@ -54,15 +69,25 @@ export default function ScreenToSopDemoPage() {
   const [runError, setRunError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalyzeWorkflowResponse | null>(null);
 
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pingRunIdRef = useRef(0);
   const pingAbortRef = useRef<AbortController | null>(null);
   const streamAbortRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(true);
+
+  const clearRetryTimer = useCallback(() => {
+    if (retryTimerRef.current !== null) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+  }, []);
 
   const loadSamplesOnce = useCallback(async (signal?: AbortSignal) => {
-    if (samplesLoadedRef.current) return;
+    if (samplesLoadedRef.current || !mountedRef.current) return;
     setSamplesLoading(true);
     try {
       const list = await fetchSamples(signal);
+      if (!mountedRef.current || signal?.aborted) return;
       setSamples(list);
       if (list.length > 0) {
         samplesLoadedRef.current = true;
@@ -70,68 +95,85 @@ export default function ScreenToSopDemoPage() {
     } catch {
       // Handled gracefully by empty state; user can retry via Ping /health
     } finally {
-      setSamplesLoading(false);
+      if (mountedRef.current && !signal?.aborted) {
+        setSamplesLoading(false);
+      }
     }
   }, []);
 
-  const checkHealthWithWarmup = useCallback(async () => {
+  const startHealthCheck = useCallback(() => {
+    clearRetryTimer();
     pingAbortRef.current?.abort();
     const controller = new AbortController();
     pingAbortRef.current = controller;
-    const runId = ++pingRunIdRef.current;
+
+    pingRunIdRef.current += 1;
+    const runId = pingRunIdRef.current;
 
     setHealthLoading(true);
-    setHealthError(null);
     setHealthStatus("checking");
+    setHealthErrorState(null);
 
-    for (let attempt = 1; attempt <= MAX_WARMUP_ATTEMPTS; attempt += 1) {
-      if (controller.signal.aborted || pingRunIdRef.current !== runId) return;
-
+    async function attemptPing(attempt: number) {
+      if (!mountedRef.current || runId !== pingRunIdRef.current) return;
+      setHealthLoading(true);
       try {
         const data = await fetchHealth(controller.signal);
-        if (controller.signal.aborted || pingRunIdRef.current !== runId) return;
+        if (
+          controller.signal.aborted ||
+          !mountedRef.current ||
+          runId !== pingRunIdRef.current
+        ) {
+          return;
+        }
         setHealth(data);
         setHealthStatus("ready");
-        setHealthError(null);
+        setHealthErrorState(null);
         setHealthLoading(false);
         void loadSamplesOnce(controller.signal);
         return;
-      } catch (err) {
-        if (controller.signal.aborted || pingRunIdRef.current !== runId) return;
-        const msg =
-          err instanceof Error ? err.message : "Screen-to-SOP API unreachable.";
-
-        if (attempt < MAX_WARMUP_ATTEMPTS) {
-          setHealthStatus("warming");
-          setHealthError(msg);
-          await new Promise<void>((resolve) => {
-            const timer = setTimeout(resolve, WARMUP_DELAY_MS);
-            controller.signal.addEventListener(
-              "abort",
-              () => {
-                clearTimeout(timer);
-                resolve();
-              },
-              { once: true }
-            );
-          });
-        } else {
-          setHealthStatus("offline");
-          setHealthError(msg);
-          setHealthLoading(false);
-          setSamplesLoading(false);
+      } catch {
+        if (
+          controller.signal.aborted ||
+          !mountedRef.current ||
+          runId !== pingRunIdRef.current
+        ) {
+          return;
         }
+        setHealth(null);
       }
+
+      if (attempt < HEALTH_MAX_ATTEMPTS) {
+        setHealthStatus("warming");
+        setHealthErrorState({ type: "retrying", attempt });
+        setHealthLoading(false);
+        retryTimerRef.current = setTimeout(() => {
+          retryTimerRef.current = null;
+          void attemptPing(attempt + 1);
+        }, HEALTH_RETRY_INTERVAL_MS);
+        return;
+      }
+
+      setHealthStatus("offline");
+      setHealthErrorState({ type: "offline" });
+      setHealthLoading(false);
+      setSamplesLoading(false);
     }
-  }, [loadSamplesOnce]);
+
+    void attemptPing(1);
+  }, [clearRetryTimer, loadSamplesOnce]);
 
   useEffect(() => {
-    void checkHealthWithWarmup();
+    mountedRef.current = true;
+    startHealthCheck();
     return () => {
+      mountedRef.current = false;
+      pingRunIdRef.current += 1;
       pingAbortRef.current?.abort();
       streamAbortRef.current?.abort();
+      clearRetryTimer();
     };
-  }, [checkHealthWithWarmup]);
+  }, [clearRetryTimer, startHealthCheck]);
 
   const executePipeline = useCallback(
     async (payload: {
@@ -160,14 +202,20 @@ export default function ScreenToSopDemoPage() {
           payload,
           {
             onProgress: (ev) => {
-              if (controller.signal.aborted || streamAbortRef.current !== controller) {
+              if (
+                controller.signal.aborted ||
+                streamAbortRef.current !== controller
+              ) {
                 return;
               }
               setCurrentStage(ev.stage);
               if (ev.message) setStatusMessage(ev.message);
             },
             onComplete: () => {
-              if (controller.signal.aborted || streamAbortRef.current !== controller) {
+              if (
+                controller.signal.aborted ||
+                streamAbortRef.current !== controller
+              ) {
                 return;
               }
               setCurrentStage("complete");
@@ -175,7 +223,10 @@ export default function ScreenToSopDemoPage() {
           },
           controller.signal
         );
-        if (controller.signal.aborted || streamAbortRef.current !== controller) {
+        if (
+          controller.signal.aborted ||
+          streamAbortRef.current !== controller
+        ) {
           return;
         }
         setResult(finalArtifact);
@@ -217,6 +268,13 @@ export default function ScreenToSopDemoPage() {
     [executePipeline]
   );
 
+  const healthError =
+    healthErrorState?.type === "retrying"
+      ? `${healthT.waitingApiPrefix} ${API_PROXY_PREFIX} (${healthT.retryLabel} ${healthErrorState.attempt}/${HEALTH_MAX_ATTEMPTS})...`
+      : healthErrorState?.type === "offline"
+        ? `${healthT.offlineApiPrefix} ${API_PROXY_PREFIX} (${HEALTH_MAX_ATTEMPTS} ${healthT.offlineRetriesSuffix}).`
+        : null;
+
   const healthChips: DemoTelemetryChip[] = health
     ? [
         {
@@ -229,95 +287,125 @@ export default function ScreenToSopDemoPage() {
           id: "version",
           label: `v${health.version}`,
           icon: "tag",
-          tone: "neutral",
+          tone: "indigo",
+        },
+        {
+          id: "pipeline",
+          label: "SSE • Gemini Vision",
+          icon: "cpu",
+          tone: "emerald",
         },
       ]
     : [];
+
+  const tabs: DemoTabItem<CaptureTab>[] = [
+    {
+      id: "samples",
+      label: t.tabSamples,
+      icon: <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />,
+    },
+    {
+      id: "capture",
+      label: t.tabCapture,
+      icon: <Video className="h-4 w-4 shrink-0" aria-hidden="true" />,
+      badge: extractedKeyframeCount,
+      badgeTone: "violet",
+    },
+  ];
 
   return (
     <div className="demo-theme-scope min-h-screen bg-[var(--background)] text-[var(--foreground)]">
       <DemoTopBar
         projectSlug="screen-to-sop-automation"
-        title="Screen-to-SOP & Automation Generator"
+        title={t.topBarTitle}
         repoUrl="https://github.com/ApecSinlapachai/screen-to-sop-automation"
-        defaultQuestion="How does Screen-to-SOP extract keyframes, sanitize secrets to .env, and verify generated scripts?"
+        defaultQuestion={t.topBarDefaultQuestion}
       />
 
-      <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
-        {/* Studio Header Card */}
-        <section className="bg-engineering-grid relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="max-w-3xl space-y-2">
-              <div className="inline-flex items-center gap-2 rounded-full border border-violet-500/40 bg-violet-500/10 px-3 py-1 font-mono text-[11px] font-semibold text-[var(--accent-violet)]">
-                <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t.badge}</span>
-              </div>
-              <h1 className="text-xl font-bold tracking-tight text-[var(--foreground)] sm:text-2xl">
-                {t.title}
+      <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
+        <header className="bg-engineering-grid relative overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+          <div className="flex items-start gap-3.5 sm:items-center">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-violet-500/40 bg-violet-500/15">
+              <Clapperboard
+                className="h-5 w-5 text-violet-400"
+                aria-hidden="true"
+              />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-lg font-bold tracking-tight text-[var(--foreground)] sm:text-2xl">
+                {t.headerTitle}
               </h1>
-              <p className="text-xs leading-relaxed text-[var(--muted)] sm:text-sm">
-                {t.subtitle}
+              <p className="mt-1 text-xs leading-relaxed text-[var(--muted)] sm:text-sm">
+                {t.headerSubtitle}
               </p>
             </div>
-
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums">
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1 text-[var(--foreground)]">
-                <Sparkles
-                  className="h-3.5 w-3.5 text-[var(--accent-violet)]"
-                  aria-hidden="true"
-                />
-                12/12 Golden Eval
-              </span>
-              <span className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1 text-emerald-300">
-                0.00% Secret Leak
-              </span>
-            </div>
           </div>
-        </section>
+        </header>
 
-        {/* Unified Health Banner */}
         <DemoHealthBanner
           status={healthStatus}
+          readyLabel={healthT.onlineSseReady}
           chips={healthChips}
-          endpoint={`${API_PROXY_PREFIX}/health`}
+          endpoint={API_PROXY_PREFIX}
           accent="violet"
           loading={healthLoading}
           error={healthError}
-          onRetry={() => void checkHealthWithWarmup()}
+          onRetry={startHealthCheck}
         />
 
-        {/* 3-Pillar Bilingual Project Explainer */}
         <DemoProjectExplainer explainer={t.explainer} accent="violet" />
 
-        {/* Interactive Workbench */}
-        <CapturePanel
-          samples={samples}
-          samplesLoading={samplesLoading}
-          isRunning={isRunning}
-          onRunSample={handleRunSample}
-          onRunKeyframes={handleRunKeyframes}
+        <DemoTabBar
+          tabs={tabs}
+          activeTab={activeTab}
+          onChange={setActiveTab}
+          accent="violet"
+          ariaLabel={t.headerTitle}
+          idPrefix={tabsId}
         />
 
-        <PipelineStepper
-          currentStage={currentStage}
-          statusMessage={statusMessage}
-          isRunning={isRunning}
-          elapsedMs={elapsedMs}
-          modelUsed={result?.model_used ?? null}
-          usedFallback={result?.used_fallback ?? false}
-        />
-
-        {runError && (
+        <div className="space-y-5">
           <div
-            role="alert"
-            className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-300"
+            role="tabpanel"
+            id={`${tabsId}-panel-${activeTab}`}
+            aria-labelledby={`${tabsId}-tab-${activeTab}`}
           >
-            {runError}
+            <CapturePanel
+              activeTab={activeTab}
+              samples={samples}
+              samplesLoading={samplesLoading}
+              isRunning={isRunning}
+              onRunSample={handleRunSample}
+              onRunKeyframes={handleRunKeyframes}
+              onKeyframeCountChange={setExtractedKeyframeCount}
+            />
           </div>
-        )}
 
-        {result && <OutputInspector result={result} />}
-      </main>
+          <PipelineStepper
+            currentStage={currentStage}
+            statusMessage={statusMessage}
+            isRunning={isRunning}
+            elapsedMs={elapsedMs}
+            modelUsed={result?.model_used ?? null}
+            usedFallback={result?.used_fallback ?? false}
+          />
+
+          {runError && (
+            <div
+              role="alert"
+              className="flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200"
+            >
+              <AlertTriangle
+                className="h-4 w-4 shrink-0 text-rose-400"
+                aria-hidden="true"
+              />
+              <span>{runError}</span>
+            </div>
+          )}
+
+          {result && <OutputInspector result={result} />}
+        </div>
+      </div>
     </div>
   );
 }

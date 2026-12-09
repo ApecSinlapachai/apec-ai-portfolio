@@ -59,6 +59,7 @@ export interface TranslationDictionary {
   demoHealth: {
     apiStatusLabel: string;
     onlinePg16: string;
+    onlineSseReady: string;
     wakingContainer: string;
     checkingHealth: string;
     degradedLabel: string;
@@ -184,11 +185,17 @@ export interface TranslationDictionary {
     backHome: string;
   };
   screenToSop: {
-    badge: string;
-    title: string;
-    subtitle: string;
+    topBarTitle: string;
+    topBarDefaultQuestion: string;
+    headerTitle: string;
+    headerSubtitle: string;
     explainer: DemoExplainerTranslation;
     captureTitle: string;
+    samplesHeading: string;
+    samplesSubtitle: string;
+    captureHeading: string;
+    captureSubtitle: string;
+    captureDropHint: string;
     tabSamples: string;
     tabCapture: string;
     targetModeLabel: string;
@@ -272,6 +279,7 @@ export const translations: Record<Lang, TranslationDictionary> = {
     demoHealth: {
       apiStatusLabel: "API Status:",
       onlinePg16: "ONLINE • PG16 CONNECTED",
+      onlineSseReady: "ONLINE • SSE STREAMING READY",
       wakingContainer: "Waking Render Free Instance...",
       checkingHealth: "Checking /health...",
       degradedLabel: "DEGRADED",
@@ -282,7 +290,7 @@ export const translations: Record<Lang, TranslationDictionary> = {
       endpointInfoAria: "Show same-origin proxy endpoint details",
       endpointPopoverTitle: "Same-Origin API Proxy",
       endpointPopoverDesc:
-        "All browser requests stay on the portfolio origin via Next.js rewrites (zero direct cross-origin calls).",
+        "All browser requests stay on the portfolio origin via Next.js same-origin proxies (zero direct cross-origin calls).",
       endpointLabel: "endpoint",
       ragFallbackStack: "PG16 + pgvector",
       waitingApiPrefix: "Waiting for API via",
@@ -397,10 +405,10 @@ export const translations: Record<Lang, TranslationDictionary> = {
         ") with clickable source citations. Select a prompt below to pre-fill the input box, then press Send.",
       starterChips: [
         {
-          label: "Compare Project #1 vs #2",
+          label: "Compare all 3 flagship systems",
           scope: "all",
           prompt:
-            "Compare Apec's Enterprise RAG Ops Copilot (Project #1) vs Production AI Agent Ops (Project #2) architecture and benchmarks.",
+            "Compare Apec's 3 flagship systems: Enterprise RAG Ops Copilot (#1), Production AI Agent Ops (#2), and Screen-to-SOP Generator (#3).",
         },
         {
           label: "25/25 Eval & $0 Guardrails",
@@ -415,10 +423,10 @@ export const translations: Record<Lang, TranslationDictionary> = {
             "How does Project #2 enforce 0.00 PDPA PII leak rate and achieve 62.78% LLM cost reduction?",
         },
         {
-          label: "ถามเป็นภาษาไทย (TH)",
-          scope: "all",
+          label: "Screen-to-SOP .env & AST Gate",
+          scope: "screen-to-sop-automation",
           prompt:
-            "สรุปจุดแข็งของโปรเจกต์ 1 และโปรเจกต์ 2 สำหรับตำแหน่ง AI / AI Automation Engineer แบบกระชับ",
+            "How does Project #3 (Screen-to-SOP) sanitize secrets into .env and verify generated Playwright/n8n scripts?",
         },
         {
           label: "Test Out-of-Scope Refusal",
@@ -521,29 +529,39 @@ export const translations: Record<Lang, TranslationDictionary> = {
       backHome: "Back to Overview",
     },
     screenToSop: {
-      badge: "PROJECT #3 · MULTIMODAL SOP & CODE GENERATION",
-      title: "Screen-to-SOP & Automation Generator",
-      subtitle:
-        "Extract browser keyframes client-side, stream live SSE pipeline progress, sanitize credentials/PDPA into .env, and output verified Playwright Python or n8n JSON scripts.",
+      topBarTitle: "Project #3 · Screen-to-SOP & Automation",
+      topBarDefaultQuestion:
+        "How does Screen-to-SOP extract keyframes in the browser, sanitize secrets to .env with 0.00% leak rate, and verify generated Playwright/n8n scripts?",
+      headerTitle: "Screen-to-SOP & Automation Generator",
+      headerSubtitle:
+        "Client-Side Keyframe Extraction • Live 4-Stage SSE • .env Secret Sanitizer • Playwright & n8n Verification",
       explainer: {
-        badge: "Project Overview (Plain-Language Guide)",
+        badge: "Plain-Language Guide",
         title:
-          "How this system turns repetitive screen workflows into safe SOPs and verified automation scripts",
-        showLabel: "Show guide",
-        hideLabel: "Hide guide",
-        whoTitle: "Who it's for",
+          "A multimodal workflow generator that turns screen recordings into safe SOP manuals and verified automation scripts",
+        showLabel: "Show Guide",
+        hideLabel: "Hide Guide",
+        whoTitle: "Who does this help?",
         whoBody:
-          "Operations, QA, and automation teams who need clear Standard Operating Procedures and runnable browser or webhook scripts from real workflows.",
-        problemTitle: "The real-world problem",
+          "Operations, QA, and automation teams who need clear Standard Operating Procedures and runnable browser or webhook scripts from repetitive screen workflows.",
+        problemTitle: "What real-world problem caused this?",
         problemBody:
-          "Writing SOPs by hand takes hours, while naive AI video-to-code tools upload huge files, leak passwords or customer emails into code, and emit broken scripts.",
-        solutionTitle: "How this system solves it",
+          "Writing SOPs by hand takes hours, while naive AI video-to-code tools upload huge raw files, leak passwords or customer emails into code, and emit broken scripts.",
+        solutionTitle: "How does this system solve it?",
         solutionBody:
-          "Extracts lightweight keyframes in the browser, streams 4 live SSE stages, moves sensitive fields to .env variables, and runs AST/schema verification with self-repair.",
+          "It extracts lightweight keyframes in the browser, streams 4 live SSE stages, moves sensitive credentials into .env variables, and runs AST/schema checks with self-repair.",
         tryGuide:
-          "How to try: Select one of the 3 synthetic sample workflows below (or upload a short clip), pick Auto / Playwright Python / n8n JSON, then click Run Pipeline.",
+          "Try it below: pick one of the 3 synthetic workflows in Synthetic Samples (or switch to Record & Upload for a short clip), choose Auto / Playwright Python / n8n JSON, and click Run Pipeline.",
       },
       captureTitle: "Workflow Source & Target Mode",
+      samplesHeading: "1. Choose a Synthetic Workflow (Zero Real PII)",
+      samplesSubtitle:
+        "Select a sample workflow card and target runtime, then press Run Pipeline to stream live SSE progress.",
+      captureHeading: "1. Record Screen or Upload Video Clip",
+      captureSubtitle:
+        "Extract compressed visual keyframes client-side via HTML5 Canvas before calling the multimodal pipeline.",
+      captureDropHint:
+        "Raw video stays in your browser — only lightweight JPEG keyframes are sent over the same-origin proxy.",
       tabSamples: "Synthetic Samples",
       tabCapture: "Record & Upload",
       targetModeLabel: "Target",
@@ -565,7 +583,7 @@ export const translations: Record<Lang, TranslationDictionary> = {
       runPipelineBtn: "Run Pipeline",
       runningPipelineBtn: "Streaming SSE...",
       startingStream: "Connecting to /api/proxy/sop/api/v1/analyze/stream...",
-      pipelineTitle: "4-Stage SSE Pipeline Progress",
+      pipelineTitle: "2. 4-Stage SSE Pipeline Progress",
       stageExtracting: "1. Extracting",
       stageSanitizing: "2. Sanitizing PII",
       stageComposingSop: "3. Composing SOP",
@@ -629,6 +647,7 @@ export const translations: Record<Lang, TranslationDictionary> = {
     demoHealth: {
       apiStatusLabel: "สถานะ API:",
       onlinePg16: "ออนไลน์ • เชื่อมต่อ PG16 แล้ว",
+      onlineSseReady: "ออนไลน์ • พร้อมสตรีม SSE",
       wakingContainer: "กำลังปลุก Render Free Instance...",
       checkingHealth: "กำลังตรวจ /health...",
       degradedLabel: "ทำงานลดระดับ",
@@ -639,7 +658,7 @@ export const translations: Record<Lang, TranslationDictionary> = {
       endpointInfoAria: "ดูรายละเอียดพร็อกซี Same-Origin",
       endpointPopoverTitle: "พร็อกซี API โดเมนเดียวกัน (Same-Origin)",
       endpointPopoverDesc:
-        "คำขอจากเบราว์เซอร์ทั้งหมดวิ่งผ่าน Next.js rewrites บนโดเมนเดียวกัน (ไม่มีการเรียกข้ามโดเมนโดยตรง)",
+        "คำขอจากเบราว์เซอร์ทั้งหมดวิ่งผ่านพร็อกซี Next.js บนโดเมนเดียวกัน (ไม่มีการเรียกข้ามโดเมนโดยตรง)",
       endpointLabel: "endpoint",
       ragFallbackStack: "PG16 + pgvector",
       waitingApiPrefix: "กำลังรอการตอบกลับจาก API ผ่าน",
@@ -752,10 +771,10 @@ export const translations: Record<Lang, TranslationDictionary> = {
         ") พร้อมลิงก์แหล่งอ้างอิงที่คลิกดูได้ เลือกคำถามด้านล่างเพื่อเติมลงช่องพิมพ์ แล้วกดส่ง",
       starterChips: [
         {
-          label: "เปรียบเทียบโปรเจกต์ #1 vs #2",
+          label: "เปรียบเทียบทั้ง 3 โปรเจกต์หลัก",
           scope: "all",
           prompt:
-            "เปรียบเทียบสถาปัตยกรรมและตัวเลขวัดผลจริงของ Enterprise RAG Ops Copilot (โปรเจกต์ #1) กับ Production AI Agent Ops (โปรเจกต์ #2)",
+            "เปรียบเทียบสถาปัตยกรรมและตัวเลขวัดผลจริงของทั้ง 3 โปรเจกต์หลัก ได้แก่ Enterprise RAG Ops Copilot (#1), Production AI Agent Ops (#2) และ Screen-to-SOP Generator (#3)",
         },
         {
           label: "ผลประเมิน 25/25 & Guardrail $0",
@@ -770,10 +789,10 @@ export const translations: Record<Lang, TranslationDictionary> = {
             "โปรเจกต์ #2 คุมอัตราการรั่วไหล PDPA เป็น 0.00 และลดต้นทุน LLM ได้ 62.78% อย่างไร?",
         },
         {
-          label: "สรุปจุดแข็งสำหรับสายงาน AI",
-          scope: "all",
+          label: "Screen-to-SOP แยก .env & ตรวจ AST",
+          scope: "screen-to-sop-automation",
           prompt:
-            "สรุปจุดแข็งของโปรเจกต์ 1 และโปรเจกต์ 2 สำหรับตำแหน่ง AI / AI Automation Engineer แบบกระชับ",
+            "โปรเจกต์ #3 (Screen-to-SOP) แยกรหัสผ่าน/API token เข้า .env และตรวจสคริปต์ Playwright/n8n อัตโนมัติอย่างไร?",
         },
         {
           label: "ทดสอบการปฏิเสธคำถามนอกขอบเขต",
@@ -875,29 +894,39 @@ export const translations: Record<Lang, TranslationDictionary> = {
       backHome: "กลับหน้าหลัก",
     },
     screenToSop: {
-      badge: "โปรเจกต์ #3 · MULTIMODAL SOP & CODE GENERATION",
-      title: "Screen-to-SOP & Automation Generator",
-      subtitle:
-        "ดึงเฟรมภาพสำคัญฝั่งเบราว์เซอร์ สตรีมสถานะ SSE แบบเรียลไทม์ แยกข้อมูลลับ/PDPA เข้า .env และสร้างสคริปต์ Playwright Python หรือ n8n JSON ที่ผ่านการตรวจสอบแล้ว",
+      topBarTitle: "โปรเจกต์ #3 · Screen-to-SOP & Automation",
+      topBarDefaultQuestion:
+        "Screen-to-SOP ดึงเฟรมภาพสำคัญในเบราว์เซอร์ แยกข้อมูลลับเข้า .env แบบรั่วไหล 0.00% และตรวจสอบสคริปต์ Playwright/n8n ด้วย AST/Schema ได้อย่างไร?",
+      headerTitle: "Screen-to-SOP & Automation Generator",
+      headerSubtitle:
+        "ดึงเฟรมภาพฝั่งเบราว์เซอร์ • สตรีม SSE 4 ขั้นตอนสด • แยกความลับเข้า .env • ตรวจสอบสคริปต์ Playwright & n8n",
       explainer: {
-        badge: "ภาพรวมโปรเจกต์ (คำอธิบายเข้าใจง่าย)",
+        badge: "อธิบายระบบแบบเข้าใจง่าย",
         title:
-          "ระบบนี้เปลี่ยนวิดีโอการทำงานหน้าจอให้เป็นคู่มือ SOP และสคริปต์อัตโนมัติที่ปลอดภัยได้อย่างไร",
+          "ระบบ AI ที่เปลี่ยนวิดีโอการทำงานหน้าจอให้เป็นคู่มือ SOP และสคริปต์อัตโนมัติที่ปลอดภัยและรันได้จริง",
         showLabel: "แสดงคำอธิบาย",
         hideLabel: "ซ่อนคำอธิบาย",
-        whoTitle: "เหมาะสำหรับใคร",
+        whoTitle: "ระบบนี้ช่วยใคร?",
         whoBody:
-          "ทีมปฏิบัติการ ทีม QA และทีม Automation ที่ต้องการคู่มือ SOP ที่ชัดเจนพร้อมสคริปต์รันงานจริงจากหน้าจอการทำงาน",
-        problemTitle: "ปัญหาที่พบจริง",
+          "ทีมปฏิบัติการ ทีม QA และทีม Automation ที่ต้องการคู่มือ SOP ที่ชัดเจนพร้อมสคริปต์รันงานจริงจากหน้าจอการทำงานที่ทำซ้ำทุกวัน",
+        problemTitle: "เกิดจากปัญหาจริงอะไร?",
         problemBody:
           "การเขียน SOP เองใช้เวลานาน ส่วนเครื่องมือ AI ทั่วไปมักอัปโหลดวิดีโอขนาดใหญ่ หลุดรหัสผ่านหรืออีเมลลงในโค้ด และสร้างสคริปต์ที่รันไม่ผ่าน",
-        solutionTitle: "วิธีที่ระบบนี้แก้ปัญหา",
+        solutionTitle: "ระบบนี้แก้ปัญหาอย่างไร?",
         solutionBody:
           "ดึงเฟรมภาพสำคัญในเบราว์เซอร์ สตรีมสถานะ 4 ขั้นตอนผ่าน SSE แยกข้อมูลลับเข้าตัวแปร .env และตรวจ AST/Schema พร้อมระบบซ่อมโค้ดอัตโนมัติ",
         tryGuide:
-          "วิธีลองใช้งาน: เลือกเวิร์กโฟลว์ตัวอย่างด้านล่าง (หรืออัปโหลดคลิปสั้น) เลือกโหมด Auto / Playwright Python / n8n JSON แล้วกดปุ่ม Run Pipeline",
+          "ลองเล่นด้านล่าง: เลือกเวิร์กโฟลว์ตัวอย่างในแท็บตัวอย่างสังเคราะห์ (หรือสลับไปแท็บอัดหน้าจอ / อัปโหลดคลิปสั้น) เลือกโหมด Auto / Playwright Python / n8n JSON แล้วกดปุ่ม Run Pipeline",
       },
       captureTitle: "แหล่งข้อมูลเวิร์กโฟลว์และโหมดเป้าหมาย",
+      samplesHeading: "1. เลือกเวิร์กโฟลว์ตัวอย่างสังเคราะห์ (ไม่มีข้อมูลส่วนตัวจริง)",
+      samplesSubtitle:
+        "เลือกการ์ดเวิร์กโฟลว์และโหมดสคริปต์ที่ต้องการ แล้วกดปุ่ม Run Pipeline เพื่อดูการสตรีมสถานะ SSE แบบสด",
+      captureHeading: "1. อัดหน้าจอหรืออัปโหลดคลิปวิดีโอ",
+      captureSubtitle:
+        "ดึงเฟรมภาพสำคัญแบบบีบอัดในเบราว์เซอร์ผ่าน HTML5 Canvas ก่อนส่งเข้าสู่ไปป์ไลน์ Multimodal AI",
+      captureDropHint:
+        "ไฟล์วิดีโอต้นฉบับจะไม่ออกจากเครื่องของคุณ — ส่งเฉพาะภาพคีย์เฟรมขนาดเล็กผ่านพร็อกซีโดเมนเดียวกันเท่านั้น",
       tabSamples: "ตัวอย่างสังเคราะห์",
       tabCapture: "อัดหน้าจอ / อัปโหลด",
       targetModeLabel: "เป้าหมาย",
@@ -919,7 +948,7 @@ export const translations: Record<Lang, TranslationDictionary> = {
       runPipelineBtn: "Run Pipeline",
       runningPipelineBtn: "กำลังสตรีม SSE...",
       startingStream: "กำลังเชื่อมต่อ /api/proxy/sop/api/v1/analyze/stream...",
-      pipelineTitle: "สถานะไปป์ไลน์ SSE 4 ขั้นตอน",
+      pipelineTitle: "2. สถานะไปป์ไลน์ SSE 4 ขั้นตอน",
       stageExtracting: "1. ดึงขั้นตอน",
       stageSanitizing: "2. คัดกรอง PII",
       stageComposingSop: "3. สร้างคู่มือ SOP",

@@ -30,7 +30,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 const SITE_TITLE = "Apec Sinlapachai | AI & AI Automation Engineer Portfolio";
 const SITE_DESCRIPTION =
-  "Unified AI Engineering Portfolio featuring live Enterprise Hybrid RAG Copilot, Production LangGraph AI Agent Ops, verified eval benchmarks, and a Zero-Cold-Start AI Copilot.";
+  "Unified AI Engineering Portfolio featuring live Enterprise Hybrid RAG Copilot, Production LangGraph AI Agent Ops, Screen-to-SOP Multimodal Automation Generator, verified eval benchmarks, and a Zero-Cold-Start AI Copilot.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

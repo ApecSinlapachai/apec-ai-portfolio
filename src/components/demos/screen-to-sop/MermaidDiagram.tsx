@@ -136,7 +136,7 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
                 disabled={zoom <= MIN_ZOOM}
                 aria-label="Zoom out flowchart"
                 title="Zoom out"
-                className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[var(--muted)] transition-colors hover:bg-[var(--surface-elevated)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[var(--muted)] transition-colors hover:bg-[var(--surface-elevated)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ZoomOut className="h-3.5 w-3.5" />
               </button>
@@ -144,7 +144,7 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
                 type="button"
                 onClick={() => setZoom(1)}
                 title="Reset zoom to 100%"
-                className="cursor-pointer px-1.5 font-mono text-[11px] font-medium text-[var(--foreground)] tabular-nums hover:text-[var(--accent-violet)]"
+                className="cursor-pointer rounded px-1.5 font-mono text-[11px] font-medium text-[var(--foreground)] tabular-nums hover:text-[var(--accent-violet)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
               >
                 {Math.round(zoom * 100)}%
               </button>
@@ -158,7 +158,7 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
                 disabled={zoom >= MAX_ZOOM}
                 aria-label="Zoom in flowchart"
                 title="Zoom in"
-                className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[var(--muted)] transition-colors hover:bg-[var(--surface-elevated)] hover:text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded text-[var(--muted)] transition-colors hover:bg-[var(--surface-elevated)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ZoomIn className="h-3.5 w-3.5" />
               </button>
@@ -168,7 +168,7 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
           <button
             type="button"
             onClick={handleCopyMermaid}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--background)] px-2.5 py-1 text-xs font-medium text-[var(--foreground)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-elevated)]"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--background)] px-2.5 py-1 text-xs font-medium text-[var(--foreground)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
           >
             {copied ? (
               <>
@@ -187,7 +187,7 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
             <button
               type="button"
               onClick={() => setShowSource((prev) => !prev)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] px-2.5 py-1 text-xs font-medium text-[var(--foreground)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-elevated)]"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] px-2.5 py-1 text-xs font-medium text-[var(--foreground)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
             >
               {showSource ? (
                 <>
